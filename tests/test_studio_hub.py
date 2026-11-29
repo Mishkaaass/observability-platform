@@ -120,3 +120,48 @@ def test_partial_not_healthy(monkeypatch):
     assert "Grafana datasource unavailable" in page.text
     assert "Partial evidence" in page.text
     assert client.get("/api/hub/charts").status_code == 503
+
+
+def test_below_target_with_no_active_alerts(monkeypatch):
+    mock_backends(monkeypatch)
+    monkeypatch.setattr(
+        studio_hub.overview,
+        "snapshot",
+        lambda: {
+            "status": "ok",
+            "metrics": {
+                "scrape_up": 1,
+                "availability": 0.6666666667,
+                "budget_remaining_percent": -33233.333333,
+            },
+            "active_alerts": [],
+        },
+    )
+    page = client.get("/hub")
+    assert page.status_code == 200
+    assert "success below target" in page.text
+    assert "No alert is firing now" in page.text
+    assert "Inspect failed requests" in page.text
+    assert "Exceeded" in page.text
+    assert "333.3× allowed error rate" in page.text
+    assert "-33,233.33%" not in page.text
+
+
+def test_historical_samples_are_not_current_values(monkeypatch):
+    mock_backends(monkeypatch)
+    monkeypatch.setattr(
+        studio_hub,
+        "safe_charts",
+        lambda: metrics.parse_range(range_payload([[0, "2"]]), 0, 15),
+    )
+    page = client.get("/hub")
+    assert "No data now" in page.text
+    assert "Last sample: 2.00 req/s at 00:00:00 UTC" in page.text
+    assert "No samples in this window" in page.text
+
+
+def test_first_exercise_generates_traffic(monkeypatch):
+    mock_backends(monkeypatch)
+    page = client.get("/hub?tab=learn&lesson=metrics")
+    assert "generate_traffic.py healthy --count 12" in page.text
+    assert "not request success" in page.text

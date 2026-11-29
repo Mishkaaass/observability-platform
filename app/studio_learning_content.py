@@ -7,8 +7,10 @@ MISSIONS = (
         "Can Prometheus reach the workload?",
         "Prometheus scrapes /metrics every five seconds. Up means a scrape "
         "succeeded, not that all requests work.",
-        "python3 scripts/integration-observability.py healthy",
-        "Observe Up in the live overview; inspect the RED dashboard.",
+        "python3 scripts/integration-observability.py healthy\n"
+        "python3 scripts/generate_traffic.py healthy --count 12",
+        "Refresh Overview; confirm the API is reachable and inspect traffic. "
+        "The evidence check verifies scrape reachability, not request success.",
     ),
     (
         "errors",

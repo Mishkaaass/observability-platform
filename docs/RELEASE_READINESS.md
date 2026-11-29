@@ -15,6 +15,7 @@ have been independently verified. No vulnerability exception was introduced.
 | Engineering Lab | [Run 46253872172](https://github.com/Mishkaaass/observability-platform/actions/runs/46253872172) — seven gates passed |
 | Final hardening and dependency consolidation | [Main run 46254949740](https://github.com/Mishkaaass/observability-platform/actions/runs/46254949740) — seven gates passed |
 | Unified Control Center | [Main run 46258040488](https://github.com/Mishkaaass/observability-platform/actions/runs/46258040488) — seven gates passed |
+| Responsive Control Center redesign | [Main run 46259496156](https://github.com/Mishkaaass/observability-platform/actions/runs/46259496156) — seven gates passed |
 
 Each link refers to a particular revision, not proof of every later commit.
 The candidate must pass all seven gates on its own revision. A real browser
@@ -125,3 +126,10 @@ The combined candidate passed all seven gates in [PR #10](https://github.com/Mis
 The exact versions and action SHAs were verified in merged main `8a747997`.
 PRs #1–#4 were then closed as superseded, not individually merged. The optional
 CD job remained skipped.
+
+## Visual review
+
+The owner supplied a screenshot of the redesigned Overview on the local Linux
+lab, showing the sidebar, current reliability values and real metric graphs.
+This confirms that the Overview rendered on the user's machine; it is not
+independent visual certification of every screen or operating system.
