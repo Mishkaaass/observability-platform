@@ -87,6 +87,8 @@ if __name__ == "__main__":
 
     wait(
         "Engineering Lab verifies real linked slow trace",
-        lambda: request(18003, "/api/learn/check/traces")
-        == (200, {"mission": "traces", "state": "pass"}),
+        lambda: (
+            request(18003, "/api/learn/check/traces")
+            == (200, {"mission": "traces", "state": "pass"})
+        ),
     )

@@ -135,8 +135,7 @@ def learn():
             for index, choice in enumerate(choices, 1)
         )
         questions.append(
-            f'<section class="question"><h3>{number}. {question}</h3>'
-            f"{links}</section>"
+            f'<section class="question"><h3>{number}. {question}</h3>{links}</section>'
         )
     return page(
         "Engineering Lab — Learn by doing",
