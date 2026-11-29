@@ -1,29 +1,32 @@
 # Windows — Docker Desktop (Linux containers)
 
-Install and start Docker Desktop on a supported Windows PC, using its WSL 2
-backend and Linux containers. Install Git and Python 3.11+ for PowerShell, or use
-Ubuntu WSL 2 with Docker Desktop integration enabled. Do not install a second
-Docker daemon into WSL. Follow Microsoft's WSL installation guide if necessary:
-https://learn.microsoft.com/en-us/windows/wsl/install.
+Install Git, Python 3.11+ and Docker Desktop with its WSL 2 backend.
+Start Docker Desktop with Linux containers. Do not install another Docker
+daemon in WSL. See https://learn.microsoft.com/en-us/windows/wsl/install.
 
-In PowerShell in the repository root:
+## Native PowerShell
 
 ```powershell
-docker context show
-docker compose version
-docker compose config --quiet
-docker compose up -d --build
-py -3 scripts/integration-observability.py healthy
-py -3 scripts/generate_traffic.py healthy --count 30
+git clone https://github.com/Mishkaaass/observability-platform.git
+cd observability-platform
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe scripts/lab.py doctor
+.\.venv\Scripts\python.exe scripts/lab.py start
 ```
 
-If using Ubuntu WSL 2 instead, run the Linux commands with `python3`. Open
-http://127.0.0.1:18003/hub in the Windows browser. The
-[README](../README.md) describes the outage drill. Use `docker compose stop`
-to preserve the stack. No native Windows containers or public forwarding are
-required. Full Windows runtime is pending independent verification.
+Run one command at a time, review resource warnings, stop on errors.
+Use the explicit interpreter; no execution-policy change or Linux sudo.
+For other examples replace `python` with `.\.venv\Scripts\python.exe`.
 
-From a second terminal in the same checkout, run the continuous Traffic lab
-session described in the README. Stop it with Ctrl+C before the incident drill.
-Use the incident helper with the same trusted local Docker Desktop context;
-`--linux-sudo` is not a Docker Desktop setup instruction.
+Open http://127.0.0.1:18003/ and start Normal. Stop traffic before the
+outage or updating Studio. Shut down with
+`.\.venv\Scripts\python.exe scripts/lab.py stop`. Volumes are preserved.
+
+## WSL 2 alternative
+
+Enable Docker Desktop's Ubuntu integration and use the [Linux instructions](linux.md)
+inside Ubuntu, keeping the clone in the Linux filesystem and using the
+normal Desktop context.
+
+Windows runtime is documented, not independently certified.
+[Requirements](REQUIREMENTS.md) · [Reviewer walkthrough](REVIEWER_LAB.md)

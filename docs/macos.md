@@ -1,28 +1,28 @@
 # macOS — Docker Desktop (Intel / Apple silicon)
 
-Install Git, Python 3.11+ and Docker Desktop for your supported macOS version and
-CPU architecture. See https://docs.docker.com/desktop/setup/install/mac-install/.
-Docker Desktop runs the Linux containers in its VM; the host does not need to
-install Prometheus or Grafana manually.
-
-In macOS Terminal, from the repository root:
+Install Git, Python 3.11+ and Docker Desktop appropriate for your machine:
+https://docs.docker.com/desktop/setup/install/mac-install/. The containers
+run in its Linux VM. Start Docker Desktop.
 
 ```bash
-docker context show
-docker compose version
-docker compose config --quiet
-docker compose up -d --build
-python3 scripts/integration-observability.py healthy
+git clone https://github.com/Mishkaaass/observability-platform.git
+cd observability-platform
+python3 -m venv .venv
+source .venv/bin/activate
+python scripts/lab.py doctor
+python scripts/lab.py start
 ```
 
-Open http://127.0.0.1:18003/hub and follow the
-[README](../README.md). The pinned images use multi-platform index references;
-this does not prove full Apple silicon runtime compatibility. If the engine
-cannot pull/run its architecture, use a dedicated Linux lab host rather than
-changing the digests or disabling security. `docker compose stop` preserves
+Run one command at a time, review resource warnings and stop on errors.
+No host Python package download is needed. Use the same trusted context;
+Linux sudo is not a Docker Desktop setup instruction.
+
+Open http://127.0.0.1:18003/ and start Normal. Stop traffic before an
+outage or update. Shut down with `python scripts/lab.py stop` to preserve
 volumes.
 
-From a second terminal in the same checkout, run the continuous Traffic lab
-session described in the README. Stop it with Ctrl+C before the incident drill.
-Use the incident helper with the same trusted local Docker Desktop context;
-`--linux-sudo` is not a Docker Desktop setup instruction.
+If a pinned image cannot run on your architecture, use a dedicated Linux
+amd64 lab rather than changing digests or weakening checks. macOS and
+ARM64 runtime are documented, not independently certified.
+
+[Requirements](REQUIREMENTS.md) · [Reviewer walkthrough](REVIEWER_LAB.md)
