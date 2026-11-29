@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app.studio_hub import router as hub_router
 from app.studio_learning import router as learning_router
 from app.studio_overview import router as overview_router
 from app.studio_traces import router as trace_router
@@ -41,6 +42,7 @@ app = FastAPI(title="SRE Studio", docs_url=None, redoc_url=None, openapi_url=Non
 app.include_router(trace_router)
 app.include_router(overview_router)
 app.include_router(learning_router)
+app.include_router(hub_router)
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
 )
@@ -163,6 +165,37 @@ code, pre { font-family: ui-monospace, monospace; }
 pre { background: #0d1725; padding: 12px; white-space: pre-wrap; }
 .question a { display: block; padding: 8px 0; }
 .pass { color: #9ce7bd; } .pending { color: #ffd18a; }
+.hub { max-width: 1380px; }
+.hero { padding: 24px; border: 1px solid #40546c; border-radius: 16px;
+        background: linear-gradient(120deg, #142335, #1e304a); }
+.hero h1 { font-size: clamp(24px, 4vw, 40px); margin: 8px 0; }
+.hero p { margin: 8px 0; }
+.hub-nav { position: sticky; top: 0; z-index: 1; padding: 12px 0;
+           background: #0d1725; }
+.hub-nav a, .filters a { text-decoration: none; }
+.hub section, #quiz { scroll-margin-top: 145px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+         gap: 12px; }
+.charts { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+.tile { background: #0d1725; border: 1px solid #30445c; padding: 16px;
+        border-radius: 10px; min-width: 0; }
+.tile h3 { margin-top: 0; font-size: 15px; color: #aab9ce; }
+.tile .value { font-size: 27px; }
+.tile p { font-size: 13px; margin: 8px 0; }
+.spark { display: block; width: 100%; background: #101c2b; border-radius: 6px; }
+.spark line { stroke: #71d5bd; stroke-width: 1.5; }
+.spark circle { fill: #71d5bd; }
+.tracebar { width: 250px; }
+.trace-ok { fill: #71d5bd; } .trace-error { fill: #fb8d8d; }
+.hub details { border: 1px solid #40546c; border-radius: 8px; padding: 14px;
+               margin: 10px 0; }
+.hub summary { cursor: pointer; font-weight: 600; }
+.hub details li { padding: 6px; }
+@media (max-width: 650px) {
+  .hub-nav { position: static; }
+  .hub section, #quiz { scroll-margin-top: 12px; }
+  .tiles, .charts { grid-template-columns: 1fr; }
+}
 """
 
 
@@ -201,7 +234,8 @@ def home(view: View = "all"):
         '<title>SRE Studio</title><link rel="stylesheet" href="/style.css">'
         "<main><h1>SRE Studio — Centralized Logs</h1>"
         "<p>Real workload events from Alloy and Loki. Read-only local lab.</p>"
-        '<nav><a href="/learn">Engineering Lab</a><a href="/overview">Live overview</a>'
+        '<nav><a href="/hub">Control Center</a><a href="/learn">Engineering Lab</a>'
+        '<a href="/overview">Live overview</a>'
         '<a href="/?view=all">All requests</a>'
         '<a href="/?view=errors">HTTP 503</a><a href="/?view=slow">Slow requests</a>'
         '<a href="http://127.0.0.1:13000/d/observability-overview">RED metrics</a>'

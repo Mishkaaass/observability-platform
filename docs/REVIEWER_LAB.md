@@ -47,10 +47,14 @@ In Windows PowerShell use `py -3` instead of `python3` in all examples.
 Wait for the verifier to print PASS; it polls real local APIs with bounded
 deadlines. A started container is not the same thing as a ready application.
 
-Open these in your local browser:
+Open **http://127.0.0.1:18003/hub** in your local browser. All missions,
+questions, filtered logs, trace details, charts and alerts are in this workspace.
+Use Refresh snapshot to fetch current data. The following screens are optional
+native or focused views for deeper investigation:
 
 | Screen | Address | What it answers |
 | --- | --- | --- |
+| Control Center | http://127.0.0.1:18003/hub | All signals and learning in one workspace |
 | Engineering Lab | http://127.0.0.1:18003/learn | What should I learn or try next? |
 | Live overview | http://127.0.0.1:18003/overview | Is the workload reachable? What is the budget and alert state? |
 | Grafana RED | http://127.0.0.1:13000/d/observability-overview | How much traffic, how many errors, how slow? |
@@ -66,7 +70,7 @@ production authentication.
 
 ## 3. Seven missions (run in order)
 
-Use the Engineering Lab page. Each mission shows its command, what to observe
+Use the Engineering Lab section of the Control Center. Each mission shows its command, what to observe
 and a **Check real evidence** link. A check can be PASS, PENDING or UNKNOWN.
 PASS means current telemetry meets that condition, not that a user personally
 performed the task. Logs may come from the last 15 minutes. The recovery

@@ -10,7 +10,7 @@ receiver, Kubernetes cluster or production account is needed.
 
 [![CI/CD](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-**Status:** Metrics, logging and tracing have verified PRs [#5](https://github.com/Mishkaaass/observability-platform/pull/5), [#6](https://github.com/Mishkaaass/observability-platform/pull/6) and [#7](https://github.com/Mishkaaass/observability-platform/pull/7). SLO passed all seven gates in [PR #8](https://github.com/Mishkaaass/observability-platform/pull/8). Engineering Lab and final hardening require their own CI evidence. This is not a final release.
+**Status:** Metrics, logging and tracing have verified PRs [#5](https://github.com/Mishkaaass/observability-platform/pull/5), [#6](https://github.com/Mishkaaass/observability-platform/pull/6) and [#7](https://github.com/Mishkaaass/observability-platform/pull/7). SLO passed all seven gates in [PR #8](https://github.com/Mishkaaass/observability-platform/pull/8). Engineering Lab and final hardening passed all seven gates in [PR #9](https://github.com/Mishkaaass/observability-platform/pull/9) and [PR #10](https://github.com/Mishkaaass/observability-platform/pull/10). The unified console requires its own CI evidence. This is not a final release.
 
 See the [release readiness review](docs/RELEASE_READINESS.md) for verified revisions, remaining security gates and the stable-image blocker.
 
@@ -22,8 +22,11 @@ lets you generate real requests, measure them, detect an incident, follow a
 trace across services and verify recovery.
 
 **[Open the complete beginner and reviewer walkthrough](docs/REVIEWER_LAB.md).**
-After starting the lab, open http://127.0.0.1:18003/learn for seven guided
-missions, real evidence checks and ten interactive questions with explanations.
+**One entry point: http://127.0.0.1:18003/hub** after startup.
+The Control Center combines real Grafana/Prometheus charts, current SLO values,
+active Alertmanager alerts, Loki log filters, Tempo trace details, seven
+missions and ten interactive questions. The browser never executes commands.
+Native Grafana and Prometheus interfaces are optional deeper exploration.
 
 ## Learn by doing
 
@@ -96,6 +99,7 @@ docker compose ps
 
 | Local URL | What to inspect |
 | --- | --- |
+| http://127.0.0.1:18003/hub | **Start here: unified Control Center** |
 | http://127.0.0.1:18000/ | Workload and `/health`, `/ready`, `/metrics` |
 | http://127.0.0.1:13000/d/observability-overview | Provisioned Grafana dashboard |
 | http://127.0.0.1:13000/d/observability-slo | SLO and error budget dashboard |

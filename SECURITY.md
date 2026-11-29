@@ -88,3 +88,15 @@ All nine services declare a non-root user explicitly. The checker does not
 replace Trivy, image inspection, live integration or the trusted-host boundary.
 See [release readiness](docs/RELEASE_READINESS.md) for unresolved supply-chain
 and platform verification requirements.
+
+## Unified Control Center
+
+The hub renders bounded read-only data from the existing local stores and a
+fixed Grafana datasource range query (six allowlisted series, 15 minutes,
+15-second steps, 256 KB response cap). It uses no generic proxy, arbitrary
+PromQL, iframe, inline script, Docker access or new port. Links select only
+known filters, quiz choices, missions and validated trace IDs. Values from
+backends are sanitized or encoded before HTML rendering. Missing series and
+backend failures are distinct from zero. Native tool links retain the
+original local-only trust boundary. The page is a refreshed snapshot, not
+an automatic streaming dashboard.

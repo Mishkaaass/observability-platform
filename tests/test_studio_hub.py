@@ -1,0 +1,90 @@
+"""Validate bounded charts, same-page navigation and failure semantics."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import studio, studio_hub
+from app import studio_hub_metrics as metrics
+
+client = TestClient(studio.app)
+
+
+def range_payload(values, name="rate"):
+    return {
+        "status": "success",
+        "data": {
+            "resultType": "matrix",
+            "result": [{"metric": {"panel": name}, "values": values}],
+        },
+    }
+
+
+def test_range_gaps_and_bounds():
+    data = metrics.parse_range(
+        range_payload([[0, "2"], [15, "NaN"], [30, "3"]]), 0, 30
+    )
+    assert data["series"]["rate"] == [[0, 2.0], [30, 3.0]]
+    assert data["series"]["errors"] == []
+    svg = metrics.chart_svg(data["series"]["rate"], 0, 30)
+    assert "<line" not in svg
+    with pytest.raises(ValueError, match="unknown"):
+        metrics.parse_range(range_payload([], "<script>"), 0, 30)
+    with pytest.raises(ValueError, match="time"):
+        metrics.parse_range(range_payload([[16, "1"]]), 0, 30)
+
+
+def mock_backends(monkeypatch):
+    monkeypatch.setattr(
+        studio_hub.overview,
+        "snapshot",
+        lambda: {
+            "status": "ok",
+            "metrics": {
+                "scrape_up": 1,
+                "availability": 0.9,
+                "budget_remaining_percent": -9900,
+                "burn_rate": 100,
+            },
+            "active_alerts": ["SLOFastBurn"],
+        },
+    )
+    monkeypatch.setattr(
+        studio_hub,
+        "safe_charts",
+        lambda: metrics.parse_range(range_payload([[0, "2"], [15, "3"]]), 0, 15),
+    )
+    monkeypatch.setattr(studio, "query_loki", lambda view: [])
+    monkeypatch.setattr(
+        studio_hub.learning, "result", lambda mission: {"state": "pass"}
+    )
+
+
+def test_hub_same_page(monkeypatch):
+    mock_backends(monkeypatch)
+    page = client.get("/hub?question=1&answer=1")
+    assert page.status_code == 200
+    for key in ("metrics", "alerts", "logs", "traces", "learn", "quiz", "native"):
+        assert f'id="{key}"' in page.text
+    assert "Correct!" in page.text
+    assert "SLOFastBurn" in page.text
+    assert "3.00 req/s" in page.text
+    assert "0 real events" in page.text
+    assert "default-src 'none'" in page.headers["Content-Security-Policy"]
+    assert "<iframe" not in page.text
+    assert "<script" not in page.text
+    assert "Evidence: PASS" in client.get("/hub?mission=metrics").text
+    assert client.get("/hub?view=arbitrary").status_code == 422
+    assert client.get("/hub?trace_id=bad").status_code == 400
+    assert client.get("/hub?question=1").status_code == 400
+    assert client.get("/hub?question=0&answer=1").status_code == 400
+    assert client.post("/hub").status_code == 405
+
+
+def test_partial_not_healthy(monkeypatch):
+    mock_backends(monkeypatch)
+    monkeypatch.setattr(studio_hub, "safe_charts", lambda: None)
+    page = client.get("/hub")
+    assert page.status_code == 503
+    assert "Grafana datasource unavailable" in page.text
+    assert "Partial evidence" in page.text
+    assert client.get("/api/hub/charts").status_code == 503

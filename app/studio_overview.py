@@ -158,7 +158,8 @@ def overview_page():
         "<main><h1>SRE Studio — Live overview</h1>"
         "<p>Real local APIs. No data is not evidence of health. "
         "Teaching SLO: 99.9% over five minutes.</p>"
-        '<nav><a href="/learn">Engineering Lab</a><a href="/overview">Refresh</a>'
+        '<nav><a href="/hub">Control Center</a><a href="/learn">Engineering Lab</a>'
+        '<a href="/overview">Refresh</a>'
         '<a href="/">Logs and traces</a>'
         '<a href="http://127.0.0.1:13000/d/observability-overview">RED dashboard</a>'
         '<a href="http://127.0.0.1:13000/d/observability-slo">SLO dashboard</a>'
