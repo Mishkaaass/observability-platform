@@ -61,3 +61,19 @@ must pass the actual Trivy gate before the phase is merged. Alloy's upstream
 Docker image supports a non-root user but the upstream Dockerfile calls this
 mode experimental; this lab explicitly tests it without host privileges.
 No production or ARM64 runtime verification is claimed.
+
+## Phase 2 Grafana plugin correction
+
+Run [46249368997](https://github.com/Mishkaaass/observability-platform/actions/runs/46249368997)
+proved 30 actual workload records and successful Alloy-to-Loki delivery, but
+Grafana returned HTTP 404 from its datasource proxy. The previously selected
+slim image omits bundled plugins, per the [official Docker documentation](https://grafana.com/docs/grafana/latest/setup-grafana/configure-docker/#slim-images).
+Dashboard provisioning alone did not prove datasource query execution.
+
+New candidate: `grafana/grafana:13.3@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101` (full bundled-plugin image;
+[registry evidence](https://hub.docker.com/layers/grafana/grafana/13.3/images/sha256-1b8b4d34bde1e7c95dd639523a0dab6481f4d4e4b9727022c66f28cf3c708060)).
+CI must scan this exact candidate before executing it. No runtime plugin downloads,
+unsigned plugins, exceptions to the vulnerability policy, or admin enablement.
+The healthy-stage verifier also now requires a real Prometheus query through
+Grafana, not merely the presence of a dashboard. Candidate status remains
+unverified until all checks succeed.

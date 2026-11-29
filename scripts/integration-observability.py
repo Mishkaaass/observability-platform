@@ -57,6 +57,19 @@ def workload_alert():
     )
 
 
+def grafana_prometheus():
+    data = get(
+        13000,
+        "/api/datasources/proxy/uid/workload-prometheus/api/v1/query?"
+        + urlencode({"query": 'up{job="workload"}'}),
+    )
+    return (
+        data.get("status") == "success"
+        and len(data["data"]["result"]) == 1
+        and float(data["data"]["result"][0]["value"][1]) == 1
+    )
+
+
 def log_events(expr, start):
     end = time.time_ns()
     path = "/api/datasources/proxy/uid/workload-loki/loki/api/v1/query_range?"
@@ -100,6 +113,7 @@ def main():
             ),
         )
         poll("Alertmanager available", lambda: bool(get(19093, "/api/v2/status")))
+        poll("Grafana executes a real Prometheus query", grafana_prometheus)
     elif stage == "metrics":
         poll(
             "Prometheus ingested real request counter",

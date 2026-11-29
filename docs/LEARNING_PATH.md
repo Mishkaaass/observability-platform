@@ -183,7 +183,12 @@ application file -> collector read permission -> internal Loki readiness and
 query -> Grafana datasource proxy. CI now captures bounded synthetic-stack
 diagnostics on failure before deleting its disposable project. Retry queries
 keep a fixed start time so events do not disappear during the retry window.
-The failure's exact root cause must be confirmed by runtime evidence.
+The next run proved that 30 app events were written and a real 503 was
+retrievable directly from Loki. Grafana alone returned HTTP 404. Its slim
+image omitted bundled datasource plugins. We chose a digest-pinned full image
+candidate and added a real Grafana-to-Prometheus query to catch the same issue
+for metrics. Both actual query paths must pass; a dashboard JSON existing is
+not proof that its panels work.
 
 **Security:** the collector only receives a read-only dedicated volume,
 not the Docker daemon or host logs. Loki is not exposed directly. The
