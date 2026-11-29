@@ -2,11 +2,15 @@
 
 import html
 import json
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 from app import studio_hub_metrics as charts
+from app import studio_traffic as traffic
 from app.studio_learning_content import MISSIONS, QUESTIONS
+
+LIVE = ContextVar("hub_live", default=False)
 
 NAV = (
     ("overview", "Overview", "grid"),
@@ -87,6 +91,8 @@ def icon(name):
 
 
 def url(**params):
+    if LIVE.get():
+        params.setdefault("live", "1")
     return esc("/hub?" + urlencode(params)) if params else "/hub"
 
 
@@ -135,20 +141,25 @@ def layout(current, content, refresh, now, partial, live_on=False, toggle=""):
     navigation = "".join(links)
     title = {key: label for key, label, _ in NAV}[current]
     status = pill("Partial evidence", "warning") if partial else pill("Local lab")
-    refresh_meta = ""
+    live_script = ""
+    live_feedback = ""
     live_control = ""
     if toggle:
         label = "Pause live" if live_on else "Live: off"
         live_control = f'<a class="button secondary" href="{toggle}">{label}</a>'
     if live_on:
-        refresh_meta = f'<meta http-equiv="refresh" content="15;url={refresh}">'
+        live_script = '<script src="/hub-live.js" defer></script>'
+        live_feedback = '<span id="live-feedback" role="status">Live · 5 s</span>'
+    session = traffic.session.snapshot()
+    session_state = session["state"].capitalize()
+    session_link = action(f"Traffic: {session_state}", "traffic")
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>{esc(title)} | Observability Control Center</title>{refresh_meta}"
+        f"<title>{esc(title)} | Observability Control Center</title>{live_script}"
         '<link rel="stylesheet" href="/hub.css"></head><body>'
         '<a class="skip" href="#main">Skip to content</a><div class="shell">'
-        '<aside class="sidebar"><a href="/hub" class="brand">'
+        f'<aside class="sidebar"><a href="{url(tab="overview")}" class="brand">'
         '<span class="brand-mark">O</span><span><strong>Observability</strong>'
         "<small>Control Center</small></span></a>"
         f'<nav aria-label="Workspace">{navigation}</nav>'
@@ -156,11 +167,14 @@ def layout(current, content, refresh, now, partial, live_on=False, toggle=""):
         "<small>Read-only telemetry · No cloud account</small></div></aside>"
         '<div class="workspace"><header class="topbar">'
         f'<div class="crumb">Workspace / <strong>{esc(title)}</strong></div>'
-        f'<div class="top-actions">{status}<time>{esc(now)}</time>{live_control}'
+        '<div class="top-actions"><div id="live-header" class="live-header">'
+        f"{status}{session_link}<time>{esc(now)}</time></div>"
+        f"{live_feedback}{live_control}"
         f'<a class="button secondary" href="{refresh}">{icon("refresh")} Refresh</a>'
         '</div></header><main id="main" tabindex="-1">'
-        f'<div class="page-title"><h1>{esc(title)}</h1></div>{content}'
-        "<footer>Local lab · Optional live refresh every 15 seconds · "
+        f'<div class="page-title"><h1>{esc(title)}</h1></div>'
+        f'<div id="live-content">{content}</div>'
+        "<footer>Local lab · Optional live refresh every 5 seconds · "
         "No data is not proof of health.</footer></main></div></div></body></html>"
     )
 
@@ -295,27 +309,20 @@ def chart_cards(data, keys, source="Grafana / Prometheus"):
     end_time = datetime.fromtimestamp(end, UTC).strftime("%H:%M")
     return (
         f'<div class="range">{esc(source)} · {start_time}–{end_time} UTC · '
-        '15-second samples</div><div class="chart-grid">' + "".join(cards) + "</div>"
+        '5-second samples</div><div class="chart-grid">' + "".join(cards) + "</div>"
     )
 
 
 def dashboard(snapshot, data):
     lead = intro("Monitor orders, investigate failures and verify recovery.")
-    start = (
-        '<div class="start-card"><div><h2>Run a live traffic session</h2>'
-        "<p>Watch real requests arrive, then explore each signal in its own tool. "
-        "Or start with seven guided exercises.</p></div>"
-        '<div class="start-actions">'
-        f"{action('Generate traffic', 'traffic', 'primary')}"
-        f"{action('Start guided lab', 'learn')}</div></div>"
-    )
+    start = traffic_controls()
     metrics = chart_cards(data, {"rate", "errors", "latency"})
     alerts = alert_cards(snapshot["active_alerts"])
     return (
         lead
+        + start
         + health_banner(snapshot)
         + summary_cards(snapshot)
-        + start
         + panel("Request performance", metrics, action("All metrics", "metrics"))
         + panel("Active alerts", alerts, action("Investigate", "alerts"))
     )
@@ -672,36 +679,112 @@ def native(label, href):
     return f'<a class="button secondary" href="{esc(href)}">{esc(label)} ↗</a>'
 
 
+def traffic_controls():
+    data = traffic.session.snapshot()
+    state = data["state"]
+    active = state in {"running", "stopping"}
+    label = {
+        "idle": "Not started",
+        "running": "Sending real orders",
+        "stopping": "Stopping after the current request",
+        "stopped": "Stopped",
+        "finished": "Session complete",
+        "failed": "Stopped unexpectedly",
+    }[state]
+    tone = "neutral"
+    if state == "running":
+        tone = "good"
+    elif state == "failed":
+        tone = "danger"
+    disabled = " disabled" if active else ""
+    stop_disabled = "" if active else " disabled"
+    options = "".join(
+        f'<option value="{seconds}"'
+        + (" selected" if seconds == 300 else "")
+        + f">{seconds // 60} min</option>"
+        for seconds in traffic.DURATIONS
+    )
+    profile = esc(data["profile"] or "none")
+    remaining = data["remaining_seconds"]
+    seconds_left = f"{remaining // 60}:{remaining % 60:02d}"
+    last = "No response yet"
+    if data["last_status"] is not None:
+        last = (
+            f"Last response: HTTP {data['last_status']} · {data['last_duration_ms']} ms"
+        )
+    problem = (
+        f'<p class="traffic-error">{esc(data["error"])}</p>' if data["error"] else ""
+    )
+    counters = (
+        ("Responses", data["responses"]),
+        ("Successful", data["success"]),
+        ("Server errors", data["server_errors"]),
+        ("Connection errors", data["transport_errors"]),
+    )
+    counts = "".join(
+        f"<div><span>{name}</span><strong>{count}</strong></div>"
+        for name, count in counters
+    )
+    buttons = (
+        ("healthy", "Normal"),
+        ("mixed", "Mixed"),
+        ("incident", "Incident"),
+    )
+    controls = "".join(
+        f'<button class="button secondary" type="submit" name="mode" '
+        f'value="{mode}"{disabled}>{name}</button>'
+        for mode, name in buttons
+    )
+    return (
+        '<section class="panel traffic-control"><div class="panel-head">'
+        "<div><h2>Traffic session</h2>"
+        "<p>Choose a scenario to send actual orders. No terminal needed.</p></div>"
+        f"{pill(label, tone)}</div>"
+        f'<div class="session-counts">{counts}</div>'
+        f'<p class="session-status">Scenario: {profile} · Time left: {seconds_left}'
+        f" · {esc(last)}</p>{problem}"
+        '<form method="post" action="/hub/traffic" class="traffic-form">'
+        f'<input type="hidden" name="token" value="{esc(traffic.TOKEN)}">'
+        f'<label>Duration <select name="seconds">{options}</select></label>'
+        f'{controls}<button class="button stop-button" type="submit" name="mode" '
+        f'value="stop"{stop_disabled}>Stop</button></form>'
+        '<p class="muted">Session counters are actual HTTP responses, not Prometheus '
+        "estimates. Charts update after the next scrape. Only one browser session "
+        "runs at a time; stop it before changing scenario or practicing an outage.</p>"
+        '<div class="start-actions">'
+        f"{action('Start guided lab', 'learn')}"
+        f"{action('Inspect logs', 'logs', live='1')}"
+        f"{action('View metrics', 'metrics', live='1')}</div></section>"
+    )
+
+
 def traffic_screen():
     scenarios = (
-        ("Normal service", "healthy", "Successful orders, one at a time."),
-        ("Mixed traffic", "mixed", "Mostly successes, plus slow and failed orders."),
-        ("Incident traffic", "incident", "Half the orders fail; watch the burn alert."),
+        ("Normal service", "All requests succeed. Establish a baseline."),
+        ("Mixed traffic", "70% fast successes, 20% slow successes, 10% failures."),
+        ("Incident traffic", "50% failures. Watch the SLO burn and alert rules."),
     )
-    cards = []
-    for title, mode, detail in scenarios:
-        command = f"python3 scripts/traffic_stream.py {mode} --seconds 600"
-        cards.append(
-            f'<article class="panel"><h2>{esc(title)}</h2><p>{esc(detail)}</p>'
-            f"<pre>{esc(command)}</pre></article>"
-        )
+    cards = "".join(
+        f'<article class="panel"><h2>{title}</h2><p>{detail}</p></article>'
+        for title, detail in scenarios
+    )
     return (
-        intro("Start one session in a second terminal, from the repository root.")
-        + '<div class="hint"><strong>Real orders, not simulated charts</strong>'
-        "<p>Each request visits Orders and Inventory and produces real telemetry. "
-        "One sequential request, then a one-second delay. Ten minutes by default; "
-        "maximum 30 minutes. Stop with Ctrl+C. Stop before the outage exercise. "
-        "On Windows use py -3 instead of python3.</p></div>"
+        intro("Start, monitor and stop a real local traffic session from this screen.")
+        + traffic_controls()
         + '<div class="tool-grid">'
-        + "".join(cards)
+        + cards
         + "</div>"
         + panel(
-            "Watch the system",
-            "<p>Open Overview with live refresh every 15 seconds. Then inspect "
-            "Prometheus, Grafana, Loki and Alertmanager. SLO history can retain "
-            "earlier errors for five minutes even after healthy traffic resumes.</p>",
+            "What to watch next",
+            "<p>First inspect the rate and latency in Prometheus. Then locate "
+            "an HTTP 503 in Loki, open its trace and inspect the alert. "
+            "After switching to Normal, errors remain in the five-minute SLO "
+            "until that history ages out. Stop a session before switching.</p>",
             action("Open live overview", "overview", "primary", live="1"),
         )
+        + '<details class="panel"><summary>Optional terminal alternative</summary>'
+        "<p>Do not run the CLI stream and browser session together.</p>"
+        "<pre>python3 scripts/traffic_stream.py mixed --seconds 600</pre></details>"
     )
 
 

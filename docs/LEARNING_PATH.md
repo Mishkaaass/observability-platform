@@ -249,10 +249,10 @@ current evidence from missing data. No state, score or user identity is stored.
 
 ## Continuous local traffic and tool-specific exploration
 
-From a second terminal in the checkout run `python3 scripts/traffic_stream.py mixed --seconds 600`.
-Select healthy, mixed or incident. Stop with Ctrl+C before the outage drill.
+Start Mixed in the Control Center Traffic session. The CLI is an optional alternative: `python3 scripts/traffic_stream.py mixed --seconds 600`.
+Select Normal, Mixed or Incident and press Stop before the outage drill (Ctrl+C for the CLI).
 Use the optional live refresh in Overview and the Prometheus, Grafana, Loki and
-Alertmanager screens to compare real evidence. Live refresh is per screen.
+Alertmanager screens to compare real evidence. Live refresh follows workspace navigation.
 In Windows PowerShell use `py -3`. On authorized rootful Linux append
 `--linux-sudo` to both incident helper commands if required. A failed Docker
 command must not be followed by an evidence check. The helper enforces this.

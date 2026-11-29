@@ -51,10 +51,10 @@ def verify():
                 expected = {
                     "overview": ("Observability Control Center", "Request performance"),
                     "metrics": ("Grafana", "Reliability and error budget"),
-                    "traffic": ("traffic_stream.py", "Open live overview"),
+                    "traffic": ("Traffic session", "Open live overview"),
                     "prometheus": ("Prometheus API", "Explore actual PromQL"),
                     "grafana": ("Open RED dashboard", "Open SLO dashboard"),
-                    "live": ('http-equiv="refresh"', "Pause live"),
+                    "live": ('src="/hub-live.js"', "Pause live"),
                     "alerts": ("SLOFastBurn",),
                     "logs": (trace_id, "Inspect trace", "Loki query explorer"),
                     "traces": ("inventory.check", trace_id, "Relative timeline"),
