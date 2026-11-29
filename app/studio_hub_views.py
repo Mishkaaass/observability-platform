@@ -155,7 +155,10 @@ def layout(current, content, refresh, now, partial, live_on=False, toggle=""):
         live_control = f'<a class="button secondary" href="{toggle}">{label}</a>'
     if live_on:
         live_script = '<script src="/hub-live.js" defer></script>'
-        live_feedback = '<span id="live-feedback" role="status">Live · session 1 s / telemetry 5 s</span>'
+        live_feedback = (
+            '<span id="live-feedback" role="status">'
+            "Live · session 1 s / telemetry 5 s</span>"
+        )
     session = traffic.session.snapshot()
     session_state = session["state"].capitalize()
     session_link = (

@@ -103,7 +103,7 @@ async def control_traffic(request: Request):
     if mode == "stop":
         traffic.session.stop()
     elif not traffic.session.start(mode, int(seconds)):
-        raise HTTPException(status_code=409, detail="scenario already active or changing")
+        raise HTTPException(status_code=409, detail="scenario active or changing")
     if request.headers.get("accept") == "application/json":
         return JSONResponse(traffic.session.snapshot())
     return RedirectResponse("/hub?tab=overview&live=1", status_code=303)
