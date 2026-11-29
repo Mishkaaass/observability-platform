@@ -94,3 +94,11 @@ Tempo remain below the previously identified x/net fix threshold. See
 [release readiness](RELEASE_READINESS.md) for the exact tags and source links.
 Do not promote the development snapshots to a stable baseline. Exact image
 scans and full integration remain required for any replacement.
+
+## Current baseline clarification
+
+The phase candidates above record historical decisions. The curated Grafana
+image and nine-service runtime passed the seven gates on merged main `aef11f3`
+([run 46265419788](https://github.com/Mishkaaass/observability-platform/actions/runs/46265419788)).
+Native Loki/Tempo plugins are still excluded. The current pinned images
+remain subject to the same scan policy on every integration run.

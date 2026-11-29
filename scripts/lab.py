@@ -112,7 +112,7 @@ def resources(prefix, building=False):
             if available < 1:
                 print("[WARN] Low available memory; avoid image builds.", flush=True)
             if building and available < 0.5:
-                raise ValueError("Less than 512 MiB available; free memory before build")
+                raise ValueError("Less than 512 MiB available; free memory first")
     if building and free_gib < 2:
         raise ValueError("Less than 2 GiB free on checkout filesystem")
     if memory_gib < 6 or free_gib < 10:

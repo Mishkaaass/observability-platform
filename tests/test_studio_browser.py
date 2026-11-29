@@ -18,7 +18,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_learning_navigation(monkeypatch):
+def test_learning_navigation(monkeypatch, capsys):
     from playwright.sync_api import expect, sync_playwright
 
     monkeypatch.setattr(
@@ -226,9 +226,10 @@ def test_learning_navigation(monkeypatch):
                     if not Path("docs/assets/reviewer-final.jpg").exists():
                         raw = page.screenshot(type="jpeg", quality=76, full_page=True)
                         encoded = base64.b64encode(raw).decode("ascii")
-                        for index in range(0, len(encoded), 3000):
-                            chunk = encoded[index : index + 3000]
-                            print(f"FINAL_PREVIEW_{index:06d}:{chunk}")
+                        with capsys.disabled():
+                            for index in range(0, len(encoded), 3000):
+                                chunk = encoded[index : index + 3000]
+                                print(f"FINAL_PREVIEW_{index:06d}:{chunk}")
                 finally:
                     browser.close()
         finally:
