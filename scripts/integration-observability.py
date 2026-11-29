@@ -150,20 +150,26 @@ def main():
         )
         poll(
             "Studio distinguishes no traffic from healthy traffic",
-            lambda: studio_snapshot()["metrics"]["scrape_up"] == 1
-            and studio_snapshot()["metrics"]["availability"] is None,
+            lambda: (
+                studio_snapshot()["metrics"]["scrape_up"] == 1
+                and studio_snapshot()["metrics"]["availability"] is None
+            ),
         )
     elif stage == "slo-healthy":
         poll(
             "Healthy traffic has 100% availability and unused budget",
-            lambda: scalar("lab:slo_availability:5m") == 1
-            and scalar("lab:slo_budget_remaining_percent:5m") == 100,
+            lambda: (
+                scalar("lab:slo_availability:5m") == 1
+                and scalar("lab:slo_budget_remaining_percent:5m") == 100
+            ),
         )
     elif stage == "slo-burn":
         poll(
             "Real failure traffic exceeds the error budget",
-            lambda: (scalar("lab:slo_burn_rate:5m") or 0) > 10
-            and (scalar("lab:slo_budget_remaining_percent:5m") or 0) < 0,
+            lambda: (
+                (scalar("lab:slo_burn_rate:5m") or 0) > 10
+                and (scalar("lab:slo_budget_remaining_percent:5m") or 0) < 0
+            ),
         )
         poll("Grafana queries actual SLO recording rule", grafana_slo)
         poll("Alertmanager received firing SLOFastBurn", slo_alert)
@@ -213,17 +219,21 @@ def main():
         poll("Alertmanager received firing WorkloadDown", workload_alert)
         poll(
             "Studio identifies the outage without claiming request availability",
-            lambda: studio_snapshot()["metrics"]["scrape_up"] == 0
-            and studio_snapshot()["metrics"]["availability"] is None
-            and "WorkloadDown" in studio_snapshot()["active_alerts"],
+            lambda: (
+                studio_snapshot()["metrics"]["scrape_up"] == 0
+                and studio_snapshot()["metrics"]["availability"] is None
+                and "WorkloadDown" in studio_snapshot()["active_alerts"]
+            ),
         )
     else:
         poll("Prometheus sees recovery", lambda: scalar('up{job="workload"}') == 1)
         poll("Alertmanager cleared WorkloadDown", lambda: not workload_alert())
         poll(
             "Studio sees recovered scrape and cleared outage alert",
-            lambda: studio_snapshot()["metrics"]["scrape_up"] == 1
-            and "WorkloadDown" not in studio_snapshot()["active_alerts"],
+            lambda: (
+                studio_snapshot()["metrics"]["scrape_up"] == 1
+                and "WorkloadDown" not in studio_snapshot()["active_alerts"]
+            ),
         )
 
 
