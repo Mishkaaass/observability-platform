@@ -90,8 +90,10 @@ def test_switch_finishes_inflight_before_new_session(monkeypatch):
         assert seen[:2] == ["healthy", "failure"]
         assert session.start("healthy", 60)
         until(
-            lambda: session.snapshot()["profile"] == "healthy"
-            and session.snapshot()["success"] >= 2
+            lambda: (
+                session.snapshot()["profile"] == "healthy"
+                and session.snapshot()["success"] >= 2
+            )
         )
         data = session.snapshot()
         assert data["server_errors"] == 0

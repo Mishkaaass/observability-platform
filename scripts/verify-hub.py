@@ -51,7 +51,7 @@ def verify():
                 expected = {
                     "overview": ("Observability Control Center", "Request performance"),
                     "metrics": ("Grafana", "Reliability and error budget"),
-                    "traffic": ("Traffic session", "Open live overview"),
+                    "traffic": ("Current traffic session", "Open live overview"),
                     "prometheus": ("Prometheus API", "Explore actual PromQL"),
                     "grafana": (
                         "Open RED dashboard",

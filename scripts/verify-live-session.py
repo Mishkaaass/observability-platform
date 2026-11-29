@@ -129,11 +129,14 @@ def main():
         poll(
             "Historical five-minute SLO still records earlier failures",
             lambda: (
-                (get("/api/overview")["metrics"] or {}).get(
-                    "budget_remaining_percent"
-                ) or 0
-            )
-            < 0,
+                (
+                    (get("/api/overview")["metrics"] or {}).get(
+                        "budget_remaining_percent"
+                    )
+                    or 0
+                )
+                < 0
+            ),
             seconds=12,
         )
         request(18003, "/hub/traffic", {**fields, "mode": "incident"})

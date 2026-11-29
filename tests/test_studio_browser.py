@@ -1,6 +1,5 @@
 """Real Chromium navigation through the Studio teaching pages on loopback."""
 
-import base64
 import os
 import socket
 import threading
@@ -17,7 +16,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_learning_navigation(monkeypatch, capsys):
+def test_learning_navigation(monkeypatch):
     from playwright.sync_api import expect, sync_playwright
 
     monkeypatch.setattr(
@@ -249,12 +248,6 @@ def test_learning_navigation(monkeypatch, capsys):
                             quality=76,
                             full_page=True,
                         )
-                    raw = page.screenshot(type="jpeg", quality=78, full_page=True)
-                    encoded = base64.b64encode(raw).decode("ascii")
-                    with capsys.disabled():
-                        for index in range(0, len(encoded), 3000):
-                            chunk = encoded[index : index + 3000]
-                            print(f"LIGHT_PREVIEW_{index:06d}:{chunk}")
                 finally:
                     browser.close()
         finally:

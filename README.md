@@ -12,7 +12,7 @@ No AWS account, Kubernetes cluster or paid service is required.
 
 [![CI](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-![Observability Control Center](docs/assets/control-center-dark.jpg)
+![Observability Control Center](docs/assets/control-center-light.jpg)
 
 *Actual Control Center rendered in Chromium with illustrative test data. The running lab reads actual telemetry.*
 
@@ -103,7 +103,8 @@ Normal sends successful requests. Mixed repeats 70% fast successes,
 20% slow successes and 10% failures. Incident repeats a 50% failure pattern.
 One sequential worker sends real orders, pauses between requests and stops
 scheduling automatically after the chosen duration (at most 30 minutes).
-Select a different profile to switch; the current request finishes first. Do not run the optional terminal stream
+Select a different profile to switch; the current request finishes first.
+Do not run the optional terminal stream
 concurrently. Live updates follow navigation without full page reloads.
 
 Session counters count actual HTTP responses. Graphs show sampled
@@ -217,7 +218,10 @@ synthetic workload; no shell, Docker socket or arbitrary proxy is available.
 trusted local viewers, not hardened multi-user services. Three pinned
 upstream development snapshots remain a temporary reviewed baseline.
 Trivy blocks CRITICAL and fixable HIGH and reports unfixed HIGH.
-No stable release or GHCR publication is claimed.
+Application-image delivery was verified on the previous merged revision in
+[CI/CD run 46269317798](https://github.com/Mishkaaass/observability-platform/actions/runs/46269317798).
+Each new revision needs its own successful checks and delivery. No stable
+production release of the complete monitoring stack is claimed.
 
 [Security model](SECURITY.md) · [Image sources](docs/IMAGE_SOURCES.md) · [Acceptance evidence and limitations](docs/RELEASE_READINESS.md)
 
