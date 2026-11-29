@@ -20,9 +20,7 @@ def range_payload(values, name="rate"):
 
 
 def test_range_gaps_and_bounds():
-    data = metrics.parse_range(
-        range_payload([[0, "2"], [15, "NaN"], [30, "3"]]), 0, 30
-    )
+    data = metrics.parse_range(range_payload([[0, "2"], [15, "NaN"], [30, "3"]]), 0, 30)
     assert data["series"]["rate"] == [[0, 2.0], [30, 3.0]]
     assert data["series"]["errors"] == []
     svg = metrics.chart_svg(data["series"]["rate"], 0, 30)

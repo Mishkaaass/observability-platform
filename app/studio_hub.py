@@ -145,8 +145,7 @@ def render_logs(events, view):
         )
         rows.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>")
     return (
-        body
-        + f"<p>{len(events)} real events in the last 15 minutes (max 200).</p>"
+        body + f"<p>{len(events)} real events in the last 15 minutes (max 200).</p>"
         "<table><thead><tr><th>UTC time</th><th>Route</th><th>HTTP</th>"
         "<th>Duration (ms)</th><th>Trace ID</th></tr></thead><tbody>"
         + "".join(rows)
@@ -310,7 +309,7 @@ def hub(
     page = (
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>Observability Control Center</title>'
+        "<title>Observability Control Center</title>"
         '<link rel="stylesheet" href="/style.css"><main class="hub">'
         '<header class="hero"><p>PROJECT 03 / SRE ENGINEERING</p>'
         "<h1>Observability Control Center</h1>"
