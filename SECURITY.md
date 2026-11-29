@@ -100,3 +100,15 @@ backends are sanitized or encoded before HTML rendering. Missing series and
 backend failures are distinct from zero. Native tool links retain the
 original local-only trust boundary. The page is a refreshed snapshot, not
 an automatic streaming dashboard.
+
+## Continuous local exercises
+
+Traffic sessions are explicitly started from a terminal, fixed to the local
+Orders port, sequential, delayed, bounded to 30 minutes, and stop on unexpected
+responses. No new service, browser command execution or remote target exists.
+Live refresh is optional and only reloads bounded read-only telemetry screens.
+Prometheus direct chart queries use the same fixed allowlist as Grafana.
+The host incident helper requires a trusted local context, validates the exact
+existing container's checkout and port, and refuses endpoint overrides. Linux
+sudo is an explicit user option, not automatic privilege escalation. Recovery
+is best effort after interruption; the operator must restore a stopped service.

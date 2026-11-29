@@ -35,6 +35,7 @@ done
 docker compose up -d --no-build --pull never
 python3 scripts/integration-observability.py healthy
 python3 scripts/integration-observability.py slo-empty
+python3 scripts/traffic_stream.py healthy --seconds 12
 python3 scripts/generate_traffic.py healthy --count 12
 python3 scripts/integration-observability.py slo-healthy
 python3 scripts/generate_traffic.py failure --count 12
@@ -47,7 +48,5 @@ docker compose exec -T starter python3 - < scripts/verify-log-hops.py
 python3 scripts/integration-observability.py logs
 python3 scripts/verify-traces.py
 python3 scripts/verify-hub.py
-docker compose stop starter
-python3 scripts/integration-observability.py down
-docker compose start starter
-python3 scripts/integration-observability.py recovered
+python3 scripts/incident_drill.py down
+python3 scripts/incident_drill.py recover

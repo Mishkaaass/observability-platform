@@ -96,10 +96,8 @@ In a dedicated lab only, verify healthy state before stopping the workload:
 
 ```bash
 python3 scripts/integration-observability.py healthy
-docker compose stop starter
-python3 scripts/integration-observability.py down
-docker compose start starter
-python3 scripts/integration-observability.py recovered
+python3 scripts/incident_drill.py down
+python3 scripts/incident_drill.py recover
 ```
 
 **Expected evidence:** successful scrape -> failed scrape -> active WorkloadDown
@@ -248,3 +246,13 @@ Quiz feedback is static educational content; evidence checks query actual
 Prometheus, Alertmanager, Loki and Tempo data. Commands are displayed, never
 executed by the browser or Studio. PASS, PENDING and UNKNOWN distinguish
 current evidence from missing data. No state, score or user identity is stored.
+
+## Continuous local traffic and tool-specific exploration
+
+From a second terminal in the checkout run `python3 scripts/traffic_stream.py mixed --seconds 600`.
+Select healthy, mixed or incident. Stop with Ctrl+C before the outage drill.
+Use the optional live refresh in Overview and the Prometheus, Grafana, Loki and
+Alertmanager screens to compare real evidence. Live refresh is per screen.
+In Windows PowerShell use `py -3`. On authorized rootful Linux append
+`--linux-sudo` to both incident helper commands if required. A failed Docker
+command must not be followed by an evidence check. The helper enforces this.

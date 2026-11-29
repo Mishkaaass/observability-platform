@@ -12,7 +12,9 @@ def test_quiz_feedback_and_bounds():
     page = client.get("/learn")
     assert page.status_code == 200
     assert "Knowledge check" in page.text
-    assert "docker compose stop starter" in page.text
+    assert "incident_drill.py down" in page.text
+    assert "incident_drill.py recover" in page.text
+    assert "--linux-sudo" in page.text
     assert "Correct!" in client.get("/learn/quiz/1/1").text
     assert "Not quite" in client.get("/learn/quiz/1/2").text
     assert client.get("/learn/quiz/0/1").status_code == 404

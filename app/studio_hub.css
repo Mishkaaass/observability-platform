@@ -173,3 +173,31 @@ footer { color: var(--muted); font-size: 11px; margin-top: 30px; border-top: 1px
   .top-actions { gap: 7px; }
   h1 { font-size: 25px; }
 }
+
+/* Final product polish: stronger type hierarchy, distinct signal colors. */
+:root { --bg: #f1f4f7; --nav: #142337; --accent: #176078;
+  --accent-bg: #e5f1f5; --line: #d7e0e8; --muted: #506278; }
+.sidebar nav a { font-size: 14px; padding: 9px 12px; }
+.brand-mark { background: #22778b; }
+.sidebar nav a[aria-current] { background: #29465b; box-shadow: inset 3px 0 #69c2cf; }
+h1 { font-size: 32px; }
+.intro { font-size: 15px; margin-bottom: 19px; }
+.banner-title { display: block; font-size: 15px; font-weight: 700; }
+.banner.warning .banner-title { color: var(--warn); }
+.banner.danger .banner-title { color: var(--danger); }
+.banner.good .banner-title { color: var(--good); }
+.banner p { font-size: 14px; margin-top: 4px; }
+.stat h3 { font-size: 13px; }
+.stat p { font-size: 12px; }
+.start-card { padding: 15px 20px; background: #f0f7f9; border-color: #d2e3ea; }
+.start-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.chart-head h3 { font-size: 14px; }
+.chart-card p { font-size: 13px; }
+.chart-card.errors .spark line, .chart-card.burn .spark line { stroke: #b04a50; }
+.chart-card.errors .spark circle, .chart-card.burn .spark circle { fill: #b04a50; }
+.chart-card.latency .spark line { stroke: #a46a24; }
+.chart-card.latency .spark circle { fill: #a46a24; }
+.lesson p { font-size: 15px; }
+pre { font-size: 13px; }
+.button { font-size: 13px; }
+@media (max-width: 480px) { h1 { font-size: 26px; } .sidebar nav a { font-size: 13px; } }

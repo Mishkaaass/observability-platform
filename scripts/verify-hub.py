@@ -35,6 +35,10 @@ def verify():
                 trace_id = event["trace_id"]
                 pages = {
                     "overview": get("/hub", as_json=False),
+                    "traffic": get("/hub?tab=traffic", as_json=False),
+                    "prometheus": get("/hub?tab=prometheus", as_json=False),
+                    "grafana": get("/hub?tab=grafana", as_json=False),
+                    "live": get("/hub?tab=overview&live=1", as_json=False),
                     "metrics": get("/hub?tab=metrics", as_json=False),
                     "alerts": get("/hub?tab=alerts", as_json=False),
                     "logs": get("/hub?tab=logs&view=slow", as_json=False),
@@ -47,8 +51,12 @@ def verify():
                 expected = {
                     "overview": ("Observability Control Center", "Request performance"),
                     "metrics": ("Grafana", "Reliability and error budget"),
+                    "traffic": ("traffic_stream.py", "Open live overview"),
+                    "prometheus": ("Prometheus API", "Explore actual PromQL"),
+                    "grafana": ("Open RED dashboard", "Open SLO dashboard"),
+                    "live": ('http-equiv="refresh"', "Pause live"),
                     "alerts": ("SLOFastBurn",),
-                    "logs": (trace_id, "Inspect trace"),
+                    "logs": (trace_id, "Inspect trace", "Loki query explorer"),
                     "traces": ("inventory.check", trace_id, "Relative timeline"),
                     "learn": ("EXERCISE 4 OF 7", "Evidence: PASS"),
                     "quiz": ("Correct!",),

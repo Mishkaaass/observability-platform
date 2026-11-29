@@ -142,7 +142,8 @@ def learn():
         "Engineering Lab — Learn by doing",
         "<p>Start with a dedicated local Docker Compose project. "
         "Run commands yourself in its terminal, one exercise at a time. "
-        "Windows PowerShell: replace python3 with py -3. "
+        "Windows PowerShell: replace python3 with py -3. For incident commands, "
+        "append --linux-sudo only on an authorized rootful Linux lab if needed. "
         "No commands are executed by this viewer.</p>"
         "<p>Evidence checks read actual local telemetry, not quiz answers. "
         "Log and trace evidence covers recent events (last 15 minutes), "

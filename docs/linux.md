@@ -35,3 +35,9 @@ and health verification succeed.
 Open http://127.0.0.1:18003/hub in a local browser. See the
 [README](../README.md) for traffic and outage drills. Stop using `docker compose
 stop` to preserve data. No host pip packages are required to generate traffic.
+
+For the outage and recovery exercises, if the lab was started with authorized
+rootful Linux sudo access, use `python3 scripts/incident_drill.py down --linux-sudo`
+and then `python3 scripts/incident_drill.py recover --linux-sudo`. Do not switch
+engines or change socket permissions. To generate a bounded live session, run
+`python3 scripts/traffic_stream.py mixed --seconds 600` in another terminal.

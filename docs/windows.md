@@ -22,3 +22,8 @@ http://127.0.0.1:18003/hub in the Windows browser. The
 [README](../README.md) describes the outage drill. Use `docker compose stop`
 to preserve the stack. No native Windows containers or public forwarding are
 required. Full Windows runtime is pending independent verification.
+
+From a second terminal in the same checkout, run the continuous Traffic lab
+session described in the README. Stop it with Ctrl+C before the incident drill.
+Use the incident helper with the same trusted local Docker Desktop context;
+`--linux-sudo` is not a Docker Desktop setup instruction.

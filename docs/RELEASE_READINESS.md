@@ -133,3 +133,10 @@ The owner supplied a screenshot of the redesigned Overview on the local Linux
 lab, showing the sidebar, current reliability values and real metric graphs.
 This confirms that the Overview rendered on the user's machine; it is not
 independent visual certification of every screen or operating system.
+
+The README preview is a real Chromium capture of the redesigned Control Center
+with illustrative test fixtures, not the owner's private desktop or operational
+measurements. It was captured in the browser job for PR #15. For an optional
+regeneration on the development machine, set `RUN_BROWSER_SECURITY=1` and
+`CAPTURE_PREVIEW=1` when running `tests/test_studio_browser.py` with pytest and
+its documented browser dependencies. CI does not publish repository changes.

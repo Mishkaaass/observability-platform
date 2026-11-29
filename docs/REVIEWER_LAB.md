@@ -139,3 +139,13 @@ If something fails, inspect `docker compose ps` and
 `docker compose logs --tail=50 starter prometheus grafana loki alloy studio`.
 Use the component-specific logs; do not disable security checks or delete
 volumes to force a passing result.
+
+## Continuous local traffic and tool-specific exploration
+
+From a second terminal in the checkout run `python3 scripts/traffic_stream.py mixed --seconds 600`.
+Select healthy, mixed or incident. Stop with Ctrl+C before the outage drill.
+Use the optional live refresh in Overview and the Prometheus, Grafana, Loki and
+Alertmanager screens to compare real evidence. Live refresh is per screen.
+In Windows PowerShell use `py -3`. On authorized rootful Linux append
+`--linux-sudo` to both incident helper commands if required. A failed Docker
+command must not be followed by an evidence check. The helper enforces this.

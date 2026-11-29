@@ -1,6 +1,7 @@
 """Small escaped HTML components for the local Control Center."""
 
 import html
+import json
 from datetime import UTC, datetime
 from urllib.parse import urlencode
 
@@ -9,10 +10,13 @@ from app.studio_learning_content import MISSIONS, QUESTIONS
 
 NAV = (
     ("overview", "Overview", "grid"),
+    ("traffic", "Traffic lab", "trace"),
+    ("prometheus", "Prometheus", "chart"),
+    ("grafana", "Grafana", "grid"),
     ("metrics", "Metrics & SLO", "chart"),
-    ("alerts", "Alerts", "bell"),
-    ("logs", "Request logs", "list"),
-    ("traces", "Request traces", "trace"),
+    ("alerts", "Alerts · Alertmanager", "bell"),
+    ("logs", "Request logs · Loki", "list"),
+    ("traces", "Request traces · Tempo", "trace"),
     ("learn", "Guided lab", "book"),
     ("quiz", "Knowledge check", "check"),
     ("tools", "Tool reference", "tool"),
@@ -112,12 +116,13 @@ def empty(title, detail, link=""):
     return f'<div class="empty"><h3>{esc(title)}</h3><p>{esc(detail)}</p>{link}</div>'
 
 
-def layout(current, content, refresh, now, partial):
+def layout(current, content, refresh, now, partial, live_on=False, toggle=""):
     links = []
     for key, label, glyph in NAV:
-        if key in {"overview", "learn", "tools"}:
+        if key in {"overview", "prometheus", "learn", "tools"}:
             group = {
                 "overview": "WORKSPACE",
+                "prometheus": "OBSERVABILITY",
                 "learn": "LEARN",
                 "tools": "REFERENCE",
             }[key]
@@ -130,10 +135,17 @@ def layout(current, content, refresh, now, partial):
     navigation = "".join(links)
     title = {key: label for key, label, _ in NAV}[current]
     status = pill("Partial evidence", "warning") if partial else pill("Local lab")
+    refresh_meta = ""
+    live_control = ""
+    if toggle:
+        label = "Pause live" if live_on else "Live: off"
+        live_control = f'<a class="button secondary" href="{toggle}">{label}</a>'
+    if live_on:
+        refresh_meta = f'<meta http-equiv="refresh" content="15;url={refresh}">'
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>{esc(title)} | Observability Control Center</title>"
+        f"<title>{esc(title)} | Observability Control Center</title>{refresh_meta}"
         '<link rel="stylesheet" href="/hub.css"></head><body>'
         '<a class="skip" href="#main">Skip to content</a><div class="shell">'
         '<aside class="sidebar"><a href="/hub" class="brand">'
@@ -144,11 +156,11 @@ def layout(current, content, refresh, now, partial):
         "<small>Read-only telemetry · No cloud account</small></div></aside>"
         '<div class="workspace"><header class="topbar">'
         f'<div class="crumb">Workspace / <strong>{esc(title)}</strong></div>'
-        f'<div class="top-actions">{status}<time>{esc(now)}</time>'
+        f'<div class="top-actions">{status}<time>{esc(now)}</time>{live_control}'
         f'<a class="button secondary" href="{refresh}">{icon("refresh")} Refresh</a>'
         '</div></header><main id="main" tabindex="-1">'
         f'<div class="page-title"><h1>{esc(title)}</h1></div>{content}'
-        "<footer>Local educational lab · Snapshot, not a streaming view · "
+        "<footer>Local lab · Optional live refresh every 15 seconds · "
         "No data is not proof of health.</footer></main></div></div></body></html>"
     )
 
@@ -182,14 +194,15 @@ def health_banner(snapshot):
         next_action = action("Inspect failed requests", "logs", view="errors")
     elif values["availability"] is None:
         label, tone = "Orders API reachable; no request evidence", "neutral"
-        detail = "Generate traffic in the guided lab to measure request success."
-        next_action = action("Generate test requests", "learn", lesson="metrics")
+        detail = "Run a traffic session to measure real request success."
+        next_action = action("Generate test requests", "traffic")
     else:
         label, tone = "Orders API reachable; SLO met", "good"
         detail = "The observed five-minute success ratio meets the teaching target."
         next_action = action("View metrics", "metrics")
     return (
-        f'<div class="banner {tone}"><div>{pill(label, tone)}'
+        f'<div class="banner {tone}"><div>'
+        f'<strong class="banner-title">{esc(label)}</strong>'
         f"<p>{esc(detail)}</p></div>{next_action}</div>"
     )
 
@@ -245,9 +258,10 @@ def summary_cards(snapshot):
     return '<div class="stats">' + "".join(cards) + "</div>"
 
 
-def chart_cards(data, keys):
+def chart_cards(data, keys, source="Grafana / Prometheus"):
     if data is None:
-        return empty("Grafana datasource unavailable", "No chart data is assumed.")
+        label = "Grafana datasource" if source == "Grafana / Prometheus" else source
+        return empty(f"{label} unavailable", "No chart data is assumed.")
     start, end = data["start"], data["end"]
     cards = []
     for key, _, unit, expr, _ in charts.PANELS:
@@ -269,7 +283,8 @@ def chart_cards(data, keys):
             sample_note = "No samples in this window"
         graph = charts.chart_svg(points, start, end, unit=unit)
         cards.append(
-            f'<article class="chart-card"><div class="chart-head"><h3>{esc(title)}</h3>'
+            f'<article class="chart-card {key}"><div class="chart-head">'
+            f"<h3>{esc(title)}</h3>"
             f'<strong class="chart-value">{esc(value)}</strong></div>'
             f'<div class="muted">{esc(sample_note)}</div>'
             f"<p>{esc(description)}</p>{graph}"
@@ -279,18 +294,20 @@ def chart_cards(data, keys):
     start_time = datetime.fromtimestamp(start, UTC).strftime("%H:%M")
     end_time = datetime.fromtimestamp(end, UTC).strftime("%H:%M")
     return (
-        f'<div class="range">Grafana / Prometheus · {start_time}–{end_time} UTC · '
+        f'<div class="range">{esc(source)} · {start_time}–{end_time} UTC · '
         '15-second samples</div><div class="chart-grid">' + "".join(cards) + "</div>"
     )
 
 
 def dashboard(snapshot, data):
-    lead = intro("See whether the order service is working and what needs attention.")
+    lead = intro("Monitor orders, investigate failures and verify recovery.")
     start = (
-        '<div class="start-card"><div><h2>New to observability?</h2>'
-        "<p>Follow a real order, create a failure, find its cause and verify recovery. "
-        "Seven short exercises explain what each tool does.</p></div>"
-        f"{action('Start guided lab', 'learn', 'primary')}</div>"
+        '<div class="start-card"><div><h2>Run a live traffic session</h2>'
+        "<p>Watch real requests arrive, then explore each signal in its own tool. "
+        "Or start with seven guided exercises.</p></div>"
+        '<div class="start-actions">'
+        f"{action('Generate traffic', 'traffic', 'primary')}"
+        f"{action('Start guided lab', 'learn')}</div></div>"
     )
     metrics = chart_cards(data, {"rate", "errors", "latency"})
     alerts = alert_cards(snapshot["active_alerts"])
@@ -352,7 +369,11 @@ def alert_cards(active):
 def alert_screen(active):
     return (
         intro("Alerts are signals to investigate, not proof of a root cause.")
-        + panel("Current alerts from Alertmanager", alert_cards(active))
+        + panel(
+            "Current alerts from Alertmanager",
+            alert_cards(active),
+            native("Open Alertmanager", "http://127.0.0.1:19093/"),
+        )
         + '<div class="hint"><strong>Want to see a real outage?</strong>'
         "<p>Run the controlled outage and recovery exercises in the local lab only.</p>"
         + action("Outage exercise", "learn", lesson="outage")
@@ -411,12 +432,21 @@ def log_screen(events, view):
         filters.append(f'<a href="{href}"{selected}>{esc(label)}</a>')
     links = "".join(filters)
     controls = f'<nav class="tabs" aria-label="Log filters">{links}</nav>'
+    from app.studio import QUERIES
+
+    query = f"<pre>{esc(QUERIES[view])}</pre>"
+    sample = ""
+    if events:
+        sample = (
+            "<details><summary>Inspect a sanitized JSON event</summary>"
+            f"<pre>{esc(json.dumps(events[0], indent=2))}</pre></details>"
+        )
     return (
         intro(
             "Inspect individual requests recorded by Alloy and Loki. "
             "Open a trace to see where time was spent."
         )
-        + panel("Recent requests", controls + event_table(events))
+        + panel("Loki query explorer", controls + query + sample + event_table(events))
         + '<div class="hint"><strong>HTTP status</strong><p>200 means the request '
         "succeeded. 503 means the server could not complete it. A successful "
         "request can still be slow.</p></div>"
@@ -522,17 +552,17 @@ def lesson_screen(key, state):
         next_link = action("Take the knowledge check", "quiz", "primary")
     prev = action("Previous", "learn", lesson=MISSIONS[index - 1][0]) if index else ""
     caution = ""
-    if key == "outage":
+    if key in {"outage", "recovery"}:
         caution = (
-            '<div class="hint warning"><strong>Local lab only.</strong>'
-            "<p>Stopping starter interrupts the Orders API. Restore immediately with "
-            "<code>docker compose start starter</code> even if a check fails.</p></div>"
+            '<div class="hint warning"><strong>Use the same local Docker engine.'
+            "</strong><p>Stop traffic first. If Docker needs authorized Linux sudo, "
+            "append <code>--linux-sudo</code>. Restore after exercise 6.</p></div>"
         )
     content = (
         f'<p class="eyebrow">EXERCISE {index + 1} OF {len(MISSIONS)} · '
         f"{esc(label.split(' / ')[-1])}</p>"
         f"<h2>{esc(goal)}</h2><h3>1. Understand</h3><p>{esc(why)}</p>"
-        f"{caution}<h3>2. Try it</h3><p>Run in the dedicated lab terminal.</p>"
+        f"{caution}<h3>2. Try it</h3><p>Run from the repository root in a terminal.</p>"
         f"<pre>{esc(command)}</pre>"
         f"<h3>3. Observe</h3><p>{esc(observe)}</p>"
         f"{action('Open relevant view', target, **params)}"
@@ -635,4 +665,92 @@ def tools_screen():
         + "</div>"
         + '<p class="muted">Native tools are local-only, not production-authenticated. '
         "No additional published ports or iframe embedding.</p>"
+    )
+
+
+def native(label, href):
+    return f'<a class="button secondary" href="{esc(href)}">{esc(label)} ↗</a>'
+
+
+def traffic_screen():
+    scenarios = (
+        ("Normal service", "healthy", "Successful orders, one at a time."),
+        ("Mixed traffic", "mixed", "Mostly successes, plus slow and failed orders."),
+        ("Incident traffic", "incident", "Half the orders fail; watch the burn alert."),
+    )
+    cards = []
+    for title, mode, detail in scenarios:
+        command = f"python3 scripts/traffic_stream.py {mode} --seconds 600"
+        cards.append(
+            f'<article class="panel"><h2>{esc(title)}</h2><p>{esc(detail)}</p>'
+            f"<pre>{esc(command)}</pre></article>"
+        )
+    return (
+        intro("Start one session in a second terminal, from the repository root.")
+        + '<div class="hint"><strong>Real orders, not simulated charts</strong>'
+        "<p>Each request visits Orders and Inventory and produces real telemetry. "
+        "One sequential request, then a one-second delay. Ten minutes by default; "
+        "maximum 30 minutes. Stop with Ctrl+C. Stop before the outage exercise. "
+        "On Windows use py -3 instead of python3.</p></div>"
+        + '<div class="tool-grid">'
+        + "".join(cards)
+        + "</div>"
+        + panel(
+            "Watch the system",
+            "<p>Open Overview with live refresh every 15 seconds. Then inspect "
+            "Prometheus, Grafana, Loki and Alertmanager. SLO history can retain "
+            "earlier errors for five minutes even after healthy traffic resumes.</p>",
+            action("Open live overview", "overview", "primary", live="1"),
+        )
+    )
+
+
+def prometheus_screen(data):
+    return (
+        intro("Prometheus scrapes Orders every five seconds and stores time series.")
+        + panel(
+            "1. Inspect the scrape target",
+            "<p>Open Targets, find workload and verify its state. Up means a "
+            "successful scrape, not successful customer orders.</p>",
+            native("Open targets", "http://127.0.0.1:19090/targets"),
+        )
+        + panel(
+            "2. Explore actual PromQL results",
+            chart_cards(data, {"rate", "errors", "latency"}, "Prometheus API"),
+            native("Open query UI", "http://127.0.0.1:19090/query"),
+        )
+        + panel(
+            "3. Inspect alerting rules",
+            "<p>Prometheus evaluates rules; Alertmanager receives firing alerts. "
+            "Copy a fixed expression from a chart into the native query UI.</p>",
+            native("Open rules", "http://127.0.0.1:19090/rules"),
+        )
+    )
+
+
+def grafana_screen(data):
+    red = native(
+        "Open RED dashboard",
+        "http://127.0.0.1:13000/d/observability-overview?refresh=5s",
+    )
+    slo = native(
+        "Open SLO dashboard",
+        "http://127.0.0.1:13000/d/observability-slo?refresh=5s",
+    )
+    return (
+        intro("Grafana turns Prometheus measurements into provisioned dashboards.")
+        + panel(
+            "Request performance dashboard",
+            chart_cards(data, {"rate", "errors", "latency"}),
+            red,
+        )
+        + panel(
+            "Reliability dashboard",
+            chart_cards(data, {"availability", "budget", "burn"}),
+            slo,
+        )
+        + '<div class="hint"><strong>Try this in native Grafana</strong>'
+        "<p>Change the time range, inspect a panel query and watch its refresh "
+        "while the traffic session runs. Viewer access is read-only. Loki and "
+        "Tempo use their dedicated views in this lab.</p></div>"
     )

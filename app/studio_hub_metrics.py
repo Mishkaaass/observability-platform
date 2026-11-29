@@ -103,12 +103,19 @@ def parse_range(payload, start, end):
     return {"start": start, "end": end, "series": series}
 
 
-def read_charts():
+def read_charts(source="grafana"):
     end = int(time.time()) // STEP * STEP
     start = end - WINDOW
     params = urlencode({"query": QUERY, "start": start, "end": end, "step": STEP})
-    path = "/api/datasources/proxy/uid/workload-prometheus/api/v1/query_range?"
-    connection = http.client.HTTPConnection("grafana", 3000, timeout=4)
+    if source == "grafana":
+        host, port = "grafana", 3000
+        path = "/api/datasources/proxy/uid/workload-prometheus/api/v1/query_range?"
+    elif source == "prometheus":
+        host, port = "prometheus", 9090
+        path = "/api/v1/query_range?"
+    else:
+        raise ValueError("unknown chart source")
+    connection = http.client.HTTPConnection(host, port, timeout=4)
     try:
         connection.request("GET", path + params)
         response = connection.getresponse()

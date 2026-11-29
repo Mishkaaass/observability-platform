@@ -33,6 +33,7 @@ def test_learning_navigation(monkeypatch):
             "series": dict.fromkeys(studio_hub.charts.KEYS, []),
         },
     )
+    monkeypatch.setattr(studio_hub, "direct_charts", studio_hub.safe_charts)
     monkeypatch.setattr(studio, "query_loki", lambda view: [])
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.bind(("127.0.0.1", 0))
@@ -85,6 +86,22 @@ def test_learning_navigation(monkeypatch):
                     expect(
                         page.get_by_role("link", name="Start guided lab")
                     ).to_be_visible()
+                    nav.get_by_role("link", name="Traffic lab").click()
+                    expect(
+                        page.get_by_text("Normal service", exact=True)
+                    ).to_be_visible()
+                    nav.get_by_role("link", name="Prometheus", exact=True).click()
+                    expect(
+                        page.get_by_role("heading", name="Explore actual PromQL")
+                    ).to_be_visible()
+                    page.get_by_role("link", name="Live: off").click()
+                    expect(page.locator('meta[http-equiv="refresh"]')).to_have_count(1)
+                    page.get_by_role("link", name="Pause live").click()
+                    expect(page.locator('meta[http-equiv="refresh"]')).to_have_count(0)
+                    nav.get_by_role("link", name="Grafana", exact=True).click()
+                    expect(
+                        page.get_by_role("link", name="Open RED dashboard")
+                    ).to_be_visible()
                     nav.get_by_role("link", name="Metrics & SLO").click()
                     expect(
                         page.get_by_role("heading", name="Reliability and error budget")
@@ -120,6 +137,46 @@ def test_learning_navigation(monkeypatch):
                         )
                         assert page.locator(".sidebar").is_visible()
                         assert page.locator(".stat").count() == 4
+                    # Capture the actual UI with explicitly synthetic fixture data.
+                    monkeypatch.setattr(
+                        studio_hub.overview,
+                        "snapshot",
+                        lambda: {
+                            "status": "ok",
+                            "metrics": {
+                                "scrape_up": 1,
+                                "availability": 0.9,
+                                "budget_remaining_percent": -9900,
+                                "burn_rate": 100,
+                            },
+                            "active_alerts": ["SLOFastBurn"],
+                        },
+                    )
+                    series = {
+                        key: [[15 * i, base + (i % 7) * step] for i in range(61)]
+                        for key, base, step in (
+                            ("rate", 0.4, 0.1),
+                            ("errors", 8, 2),
+                            ("latency", 100, 40),
+                            ("availability", 90, 0.5),
+                            ("budget", -9900, 100),
+                            ("burn", 100, 3),
+                        )
+                    }
+                    monkeypatch.setattr(
+                        studio_hub,
+                        "safe_charts",
+                        lambda: {"start": 0, "end": 900, "series": series},
+                    )
+                    page.set_viewport_size({"width": 1440, "height": 900})
+                    page.goto(hub_url)
+                    assert page.locator(".spark").count() == 3
+                    if os.getenv("CAPTURE_PREVIEW") == "1":
+                        page.screenshot(
+                            path="docs/assets/control-center.jpg",
+                            type="jpeg",
+                            quality=78,
+                        )
                 finally:
                     browser.close()
         finally:
