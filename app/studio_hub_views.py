@@ -220,7 +220,7 @@ def summary_cards(snapshot):
     if budget is not None and budget < 0:
         budget_value = "Exceeded"
         multiple = 1 - budget / 100
-        budget_caption = f"{multiple:,.1f}× allowed error rate · details in Metrics & SLO"
+        budget_caption = f"{multiple:,.1f}× allowed error rate · see Metrics & SLO"
     cards = [
         stat("Orders API", state, "Latest Prometheus scrape", reach_tone),
         stat(
