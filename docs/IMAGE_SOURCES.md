@@ -86,3 +86,11 @@ The full image failed CI run [46250841881](https://github.com/Mishkaaass/observa
 New build uses pinned 13.3-family images and copies only the original vendor Prometheus plugin directory, including its manifest. Slim base: `grafana/grafana:13.3-slim@sha256:d8e504e5126ca243ffa6a38dc12c26d90c01f2b77ce05e3a7c99e28dcb6b2362`.
 [Vendor registry](https://hub.docker.com/layers/grafana/grafana/13.3-slim/images/sha256-6d1a22df341862589a70b247e1762db3f63148d060247b13aca7af0ec991feaa).
 The entire resulting runtime must pass Trivy before execution, then prove real Prometheus datasource queries. Native Grafana Loki/Tempo provisioning is deferred. SRE Studio directly queries Loki using fixed LogQL and sanitized event fields.
+
+## 2026-11-29 stable source review
+
+The stable source dependencies reviewed for Prometheus, Alertmanager and
+Tempo remain below the previously identified x/net fix threshold. See
+[release readiness](RELEASE_READINESS.md) for the exact tags and source links.
+Do not promote the development snapshots to a stable baseline. Exact image
+scans and full integration remain required for any replacement.

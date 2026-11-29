@@ -80,3 +80,11 @@ never invoke a shell, accept a user-supplied destination or mutate containers.
 Evidence uses the existing bounded backend queries. Quiz inputs select known
 questions and choices; invalid values are rejected. No score or user identity
 is stored. A passing evidence check is a snapshot, not a signed attestation.
+
+## Resolved Compose safety contract
+
+CI verifies the exact service, port, network and mount topology before runtime.
+All nine services declare a non-root user explicitly. The checker does not
+replace Trivy, image inspection, live integration or the trusted-host boundary.
+See [release readiness](docs/RELEASE_READINESS.md) for unresolved supply-chain
+and platform verification requirements.
