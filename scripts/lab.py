@@ -16,6 +16,7 @@ else:
     from incident_drill import engine
 
 ROOT = Path(__file__).resolve().parents[1]
+MIN_PYTHON = (3, 11)
 SERVICES = {
     "starter",
     "inventory",
@@ -63,7 +64,12 @@ def check_scope(containers, project):
 def inspect_project(prefix, project):
     ids = run(
         prefix
-        + ["ps", "-aq", "--filter", f"label=com.docker.compose.project={project}"],
+        + [
+            "ps",
+            "-aq",
+            "--filter",
+            f"label=com.docker.compose.project={project}",
+        ],
         capture=True,
     ).splitlines()
     if not ids:
@@ -202,7 +208,7 @@ def main():
     parser.add_argument("--linux-sudo", action="store_true")
     args = parser.parse_args()
     try:
-        if sys.version_info < (3, 11):
+        if sys.version_info < MIN_PYTHON:
             raise ValueError("Python 3.11+ required")
         if sys.prefix == sys.base_prefix:
             raise ValueError("Create and use the project-local .venv first")

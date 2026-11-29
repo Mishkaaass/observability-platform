@@ -153,3 +153,8 @@ that version, followed by a terminal closure during a later update attempt.
 The cause of the closure is not established; no successful latest local
 acceptance is claimed. The final reviewer candidate needs its own CI and
 local acceptance evidence. Older passes do not certify later revisions.
+
+The updated reviewer preview (`docs/assets/reviewer-final.jpg`) was captured
+from the actual Chromium browser regression on PR #17, run 46266549552.
+It uses explicitly illustrative fixture values, not live operational telemetry.
+Regenerate the current preview with the optional CAPTURE_PREVIEW flag.
