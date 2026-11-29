@@ -26,8 +26,7 @@ viewer is not a privilege boundary against administrators of the host or Docker.
 Only the app can write its dedicated workload log volume. Alloy runs non-root
 with the app's read group and a read-only mount; it has no Docker socket, host
 log directory or credentials. The collector forwards to a single internal Loki
-endpoint. Both services have no published host ports. Only approved internal
-datasource destinations are in Grafana's proxy allowlist. The entire stack is
+endpoint. Both services have no published host ports. Grafana's allowlist permits only Prometheus. SRE Studio provides fixed bounded queries to Loki with sanitized response fields; no arbitrary proxy. Only the original Prometheus plugin is copied from the full vendor image. The entire final image is scanned and the full vendor container is never executed. The entire stack is
 a trusted local educational environment, not a multi-tenant access boundary.
 
 Log fields are fixed, with event timestamps in UTC. Raw request bodies,
@@ -38,17 +37,6 @@ Docker's local logging driver has a separate 10 MB/two-file policy per service.
 Loki's configured 24h retention and ingestion limits do not guarantee an
 absolute disk bound, and file rotation or a collector outage can lose events.
 Do not use this lab for sensitive or production logs.
-
-## Trace boundary (candidate)
-
-Only the isolated lab enables the order exercise and SDK export. The target is
-fixed to the internal inventory hostname; no user-selected URL or raw request
-content enters telemetry. The entrypoint starts a fresh trace, carries only
-trace context to inventory, and records the generated ID in a log field rather
-than an indexed label. Inventory and Tempo are internal-network-only; Alloy
-and Grafana have no new host ports. Bounded request and export timeouts and
-queue sizes limit resources. These are local trusted-network services, not a
-production authentication or durable telemetry design.
 
 ## CI/CD
 
@@ -71,3 +59,7 @@ Git files.
 No public release until real CI/CD and local demo evidence have been reviewed.
 Report vulnerabilities privately to the repository owner; do not post credentials
 or raw sensitive logs in issues.
+
+## Trace viewer candidate
+
+Inventory and Tempo have no host ports. Trace lookup accepts only a nonzero 32-hex ID and a fixed internal endpoint; responses contain only the known operations, identifiers, durations and status. Raw attributes are excluded. No arbitrary network target or indexed trace ID.

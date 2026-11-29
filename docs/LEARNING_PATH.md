@@ -127,7 +127,7 @@ with a tested runtime, or green CI with production certification.
 ## 6. Centralized logging: answer what happened
 
 **Built:** an opt-in rotating JSON file in the app, Alloy as a read-only file
-collector, a single-node Loki store, and a provisioned Grafana log dashboard.
+collector, a single-node Loki store, and a read-only SRE Studio log viewer.
 
 **Why:** a metric is an aggregate. It tells you that requests failed but not
 which events correspond to the graph. Imagine a food-delivery service:
@@ -159,8 +159,8 @@ python3 scripts/generate_traffic.py slow --count 6
 python3 scripts/integration-observability.py logs
 ```
 
-Open http://127.0.0.1:13000/d/observability-logs and inspect real events.
-In Grafana Explore, choose Loki and compare:
+Open http://127.0.0.1:18003/ and inspect real events.
+Select the fixed Studio views, which execute these LogQL queries:
 
 | LogQL | Meaning |
 | --- | --- |
@@ -171,8 +171,8 @@ In Grafana Explore, choose Loki and compare:
 Compare the same time window on the RED dashboard. A simulated workload
 failure is a real HTTP 503 with a real event, not a fake dashboard value.
 
-**Proof:** CI must query fresh records through the actual Grafana datasource
-proxy and find healthy, failed and slow events. Unit tests additionally
+**Proof:** CI must query fresh records through the actual Studio API and find healthy,
+failed and slow events. Grafana separately executes real Prometheus queries. Unit tests additionally
 require the log schema, exclusion of request content and bounded file
 rotation. This verifies the data path, not lossless delivery under overload.
 
@@ -200,19 +200,7 @@ Vendor configuration references:
 - https://grafana.com/docs/loki/latest/configure/examples/configuration-examples/
 - https://grafana.com/docs/loki/latest/operations/storage/retention/
 
-## 7. Distributed tracing: where was time spent?
-
-The staged implementation splits the order exercise into an Orders API and
-an internal Inventory API. OpenTelemetry creates spans for both. A traceparent
-header links the outgoing request to the incoming operation. Alloy collects
-the spans and Tempo stores the trace. Grafana queries the trace; a log field
-with the same trace ID links the two signals.
-
-Read [TRACING_DESIGN.md](TRACING_DESIGN.md) for the candidate architecture,
-verification commands, data boundaries and security tradeoffs. This phase is
-not verified until its own CI and both previous integrations are green.
-
-## 8. Next: SLOs
+## 7. Next: traces and SLOs
 
 - **Traces (OpenTelemetry + Tempo):** connect request processing across
   services by trace ID and spans to locate latency and failure.
@@ -222,3 +210,14 @@ not verified until its own CI and both previous integrations are green.
 
 These remain planned stages. Each receives its own source, tests, real
 integration evidence and practical lesson.
+
+
+## Phase 2 follow-up — dependency minimization
+
+The full Grafana image restored plugins but failed security scanning. The new candidate keeps only the official Prometheus plugin, scans the whole runtime image, and retains signature verification. No vulnerable plugin is run merely to finish a demo.
+
+The local SRE Studio at http://127.0.0.1:18003/ queries the real Loki API with three fixed LogQL views. Native Grafana Loki examples are outside active provisioning pending a fixed plugin. Run the traffic generator and logs verifier, then compare HTTP 503 events in Studio with RED metrics in Grafana. The API returns HTTP 503 if the store is unavailable, not a fabricated empty success. The new approach still needs its own CI evidence.
+
+## Phase 3 candidate — correlate a request
+
+A Trace ID follows one order across Orders and Inventory. OpenTelemetry creates real spans, Alloy forwards them to Tempo, and Studio joins the trace to the same generated ID in Loki. Run the tracing verifier after the full candidate passes CI, then compare healthy, slow and failed requests in Studio. See [tracing design](TRACING_DESIGN.md).

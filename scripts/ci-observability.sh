@@ -11,7 +11,7 @@ cleanup() {
   if (( rc != 0 )); then
     echo '==== Disposable synthetic lab diagnostic (no external data) ===='
     docker compose ps -a || true
-    docker compose logs --no-color --tail=60 loki alloy grafana starter inventory tempo || true
+    docker compose logs --no-color --tail=60 loki alloy grafana starter studio inventory tempo || true
   fi
   docker compose down -v --remove-orphans || {
     if (( rc == 0 )); then rc=1; fi
@@ -25,7 +25,14 @@ docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus test rul
 docker compose run --rm --no-deps --entrypoint /bin/amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
 docker compose run --rm --no-deps loki -config.file=/etc/loki/local-config.yaml -verify-config=true
 docker compose run --rm --no-deps alloy validate /etc/alloy/config.alloy
-docker compose up -d --build
+# Build and scan the actual runtime images before starting any of them.
+docker compose build starter studio grafana inventory
+for service in starter studio grafana inventory; do
+  image="$(docker image inspect "$COMPOSE_PROJECT_NAME-$service" --format '{{.Id}}')"
+  test -n "$image"
+  sh scripts/scan-image.sh "$image"
+done
+docker compose up -d --no-build --pull never
 python3 scripts/integration-observability.py healthy
 python3 scripts/generate_traffic.py healthy --count 12
 python3 scripts/generate_traffic.py failure --count 12

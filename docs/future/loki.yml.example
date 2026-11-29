@@ -8,8 +8,3 @@ datasources:
     editable: false
     jsonData:
       maxLines: 200
-      derivedFields:
-        - name: TraceID
-          matcherRegex: '"trace_id":\s*"([a-f0-9]{32})"'
-          datasourceUid: workload-tempo
-          url: '$${__value.raw}'
