@@ -320,9 +320,9 @@ def dashboard(snapshot, data):
     )
     journey = (
         '<div class="journey"><span><b>1</b> Start traffic</span>'
-        '<span><b>2</b> Watch measurements</span>'
-        '<span><b>3</b> Investigate a request</span>'
-        '<span><b>4</b> Verify recovery</span></div>'
+        "<span><b>2</b> Watch measurements</span>"
+        "<span><b>3</b> Investigate a request</span>"
+        "<span><b>4</b> Verify recovery</span></div>"
     )
     start = journey + traffic_controls()
     metrics = chart_cards(data, {"rate", "errors", "latency"})
@@ -859,7 +859,7 @@ def prometheus_screen(data, target):
         + "</tbody></table></div>"
     )
     target_info = (
-        f'<p>Job: <code>workload</code> · Endpoint: <code>starter:8000/metrics</code> '
+        f"<p>Job: <code>workload</code> · Endpoint: <code>starter:8000/metrics</code> "
         f"· {pill(state, tone)}</p>"
         "<p>Scrape interval: 5 seconds. Up means the scrape succeeded, not that "
         "orders succeeded. The state above comes from the actual targets API.</p>"
@@ -915,7 +915,7 @@ def grafana_screen(dashboards):
             '<article class="panel dashboard-catalog">'
             f'<div class="panel-head"><h2>{esc(heading)}</h2>{pill(label, tone)}</div>'
             f"<p>{esc(detail)}</p><p class='muted'>{esc(title)}</p>"
-            f'<h3>Expected panels</h3><ul>{fields}</ul>{native(link, href)}</article>'
+            f"<h3>Expected panels</h3><ul>{fields}</ul>{native(link, href)}</article>"
         )
     return (
         intro("Grafana is the real dashboard application, not another metrics store.")
