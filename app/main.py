@@ -113,7 +113,10 @@ async def security_headers(request: Request, call_next):
         raise
     if route in ROUTES:
         record_workload(
-            route, response.status_code, started, getattr(request.state, "trace_id", None)
+            route,
+            response.status_code,
+            started,
+            getattr(request.state, "trace_id", None),
         )
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
@@ -188,6 +191,7 @@ async def fail():
     if os.getenv("LAB_INCIDENTS") != "1":
         return JSONResponse({"detail": "not found"}, status_code=404)
     return JSONResponse({"status": "simulated failure"}, status_code=503)
+
 
 @app.get("/lab/order/{mode}", include_in_schema=False)
 def lab_order(mode: Literal["healthy", "slow", "failure"], request: Request):

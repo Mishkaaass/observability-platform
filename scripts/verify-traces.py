@@ -28,7 +28,11 @@ def wait(label, predicate):
                 print(f"[PASS] {label}", flush=True)
                 return
         except (
-            OSError, ValueError, KeyError, TypeError, http.client.HTTPException
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            http.client.HTTPException,
         ) as exc:
             last = type(exc).__name__
         time.sleep(2)

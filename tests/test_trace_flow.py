@@ -51,7 +51,9 @@ def test_parent_child_across_service_boundaries(tracing, mode, expected):
     assert client.parent.span_id == root.context.span_id
     assert server.parent.span_id == client.context.span_id
     assert child.parent.span_id == server.context.span_id
-    assert all(span.context.trace_id == root.context.trace_id for span in spans.values())
+    assert all(
+        span.context.trace_id == root.context.trace_id for span in spans.values()
+    )
     assert trace_id == f"{root.context.trace_id:032x}"
     assert root.resource.attributes["service.name"] == "orders"
     assert server.resource.attributes["service.name"] == "inventory"
@@ -60,7 +62,9 @@ def test_parent_child_across_service_boundaries(tracing, mode, expected):
         for span in spans.values()
     )
     if expected == 503:
-        assert all(span.status.status_code == StatusCode.ERROR for span in spans.values())
+        assert all(
+            span.status.status_code == StatusCode.ERROR for span in spans.values()
+        )
 
 
 def test_reject_unrecognized_mode_before_transport(tracing):
