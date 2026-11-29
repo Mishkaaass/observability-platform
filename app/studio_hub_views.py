@@ -6,6 +6,7 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 from urllib.parse import urlencode
 
+from app import studio_catalog as catalog
 from app import studio_hub_metrics as charts
 from app import studio_traffic as traffic
 from app.studio_learning_content import MISSIONS, QUESTIONS
@@ -16,8 +17,8 @@ NAV = (
     ("overview", "Overview", "grid"),
     ("traffic", "Traffic lab", "trace"),
     ("prometheus", "Prometheus", "chart"),
-    ("grafana", "Grafana", "grid"),
     ("metrics", "Metrics & SLO", "chart"),
+    ("grafana", "Grafana dashboards", "grid"),
     ("alerts", "Alerts · Alertmanager", "bell"),
     ("logs", "Request logs · Loki", "list"),
     ("traces", "Request traces · Tempo", "trace"),
@@ -145,7 +146,7 @@ def layout(current, content, refresh, now, partial, live_on=False, toggle=""):
     live_feedback = ""
     live_control = ""
     if toggle:
-        label = "Pause live" if live_on else "Live: off"
+        label = "Pause live" if live_on else "Enable live"
         live_control = f'<a class="button secondary" href="{toggle}">{label}</a>'
     if live_on:
         live_script = '<script src="/hub-live.js" defer></script>'
@@ -314,8 +315,16 @@ def chart_cards(data, keys, source="Grafana / Prometheus"):
 
 
 def dashboard(snapshot, data):
-    lead = intro("Monitor orders, investigate failures and verify recovery.")
-    start = traffic_controls()
+    lead = intro(
+        "Start a traffic session, see what changes, then investigate one request."
+    )
+    journey = (
+        '<div class="journey"><span><b>1</b> Start traffic</span>'
+        "<span><b>2</b> Watch measurements</span>"
+        "<span><b>3</b> Investigate a request</span>"
+        "<span><b>4</b> Verify recovery</span></div>"
+    )
+    start = journey + traffic_controls()
     metrics = chart_cards(data, {"rate", "errors", "latency"})
     alerts = alert_cards(snapshot["active_alerts"])
     return (
@@ -346,7 +355,8 @@ def metric_screen(data):
         + help_text
         + panel("Traffic, errors and duration", red)
         + panel("Reliability and error budget", slo)
-        + action("Generate traffic in the lab", "learn", lesson="metrics")
+        + action("Start or stop traffic", "traffic")
+        + action("Open native dashboards", "grafana")
     )
 
 
@@ -382,7 +392,9 @@ def alert_screen(active):
             native("Open Alertmanager", "http://127.0.0.1:19093/"),
         )
         + '<div class="hint"><strong>Want to see a real outage?</strong>'
-        "<p>Run the controlled outage and recovery exercises in the local lab only.</p>"
+        "<p>Run Incident traffic to trigger the burn alert. For a failed scrape, "
+        "stop traffic and follow the controlled outage exercise.</p>"
+        + action("Open traffic lab", "traffic")
         + action("Outage exercise", "learn", lesson="outage")
         + "</div>"
     )
@@ -394,8 +406,8 @@ def event_table(events, limit=200):
     if not events:
         return empty(
             "No matching requests in the last 15 minutes",
-            "Generate fresh traffic in the guided lab, then refresh.",
-            action("Open guided lab", "learn", lesson="errors"),
+            "Start a traffic session, then allow time for collection.",
+            action("Start traffic", "traffic"),
         )
     rows = []
     for event in events[:limit]:
@@ -468,7 +480,11 @@ def waterfall(data, trace_id):
     total = max((s["start_ns"] - start) / 1e6 + s["duration_ms"] for s in spans)
     scale = max(total, 0.001)
     rows = []
+    operations = {span["id"]: span["name"] for span in spans}
     for span in spans:
+        parent = operations.get(span["parent_id"], "Missing parent")
+        if span["parent_id"] is None:
+            parent = "Root request"
         offset = (span["start_ns"] - start) / 1e6
         x = 500 * offset / scale
         w = max(0.5, 500 * span["duration_ms"] / scale)
@@ -481,7 +497,7 @@ def waterfall(data, trace_id):
         )
         rows.append(
             f"<tr><td><strong>{esc(span['name'])}</strong>"
-            f"<small>{esc(span['service'])}</small></td>"
+            f"<small>{esc(span['service'])} · Parent: {esc(parent)}</small></td>"
             f"<td>{span['duration_ms']:,.1f} ms</td>"
             f"<td>{pill(span['http_status'], tone)}</td><td>{bar}</td></tr>"
         )
@@ -501,14 +517,28 @@ def waterfall(data, trace_id):
     )
 
 
-def trace_screen(data, trace_id, notice, events):
+def trace_screen(data, trace_id, notice, events, view):
     detail = empty("Select a trace", notice)
     if data is not None:
         detail = waterfall(data, trace_id)
+    filters = "".join(
+        f'<a href="{url(tab="traces", view=key)}"'
+        + (' aria-current="page"' if view == key else "")
+        + f">{label}</a>"
+        for key, label in (
+            ("all", "All orders"),
+            ("errors", "Failed orders"),
+            ("slow", "Slow orders"),
+        )
+    )
     return (
         intro("Follow one order across Orders and Inventory using its trace ID.")
         + panel("Request timeline", detail, action("All request logs", "logs"))
-        + panel("Recent slow requests", event_table(events, 20))
+        + panel(
+            "Recent traced orders",
+            f'<nav class="tabs" aria-label="Trace filters">{filters}</nav>'
+            + event_table(events, 20),
+        )
         + '<div class="hint"><strong>Why traces?</strong><p>Logs show an event. '
         "A trace shows how its operations are related across services.</p></div>"
     )
@@ -530,6 +560,7 @@ def step_nav(items, active, tab, param):
 def lesson_screen(key, state):
     index = next(i for i, m in enumerate(MISSIONS) if m[0] == key)
     _, label, goal, why, command, observe = MISSIONS[index]
+    command = command.replace("python3 ", "python ")
     links = step_nav([(m[0], m[2]) for m in MISSIONS], key, "learn", "lesson")
     status = ""
     if state is not None:
@@ -559,6 +590,26 @@ def lesson_screen(key, state):
         next_link = action("Take the knowledge check", "quiz", "primary")
     prev = action("Previous", "learn", lesson=MISSIONS[index - 1][0]) if index else ""
     caution = ""
+    browser_steps = {
+        "metrics": "Start Normal traffic. Wait for the Prometheus scrape.",
+        "errors": "Stop the current session and start Incident. Find HTTP 503 in Loki.",
+        "slow": "Stop the current session, start Mixed, and find a slow HTTP 200.",
+        "traces": "In Request traces, select Slow orders and open a trace.",
+        "budget": "Stop the current session, start Incident and wait for SLOFastBurn.",
+    }
+    if key in browser_steps:
+        guide = (
+            f"<p>{esc(browser_steps[key])}</p>"
+            f"{action('Open traffic controls', 'traffic', live='1')}"
+            '<details class="query"><summary>Optional terminal verification</summary>'
+            "<p>Stop the browser session before sending separate test traffic.</p>"
+            f"<pre>{esc(command)}</pre></details>"
+        )
+    else:
+        guide = (
+            "<p>Run from the repository root using your activated .venv.</p>"
+            f"<pre>{esc(command)}</pre>"
+        )
     if key in {"outage", "recovery"}:
         caution = (
             '<div class="hint warning"><strong>Use the same local Docker engine.'
@@ -569,8 +620,7 @@ def lesson_screen(key, state):
         f'<p class="eyebrow">EXERCISE {index + 1} OF {len(MISSIONS)} · '
         f"{esc(label.split(' / ')[-1])}</p>"
         f"<h2>{esc(goal)}</h2><h3>1. Understand</h3><p>{esc(why)}</p>"
-        f"{caution}<h3>2. Try it</h3><p>Run from the repository root in a terminal.</p>"
-        f"<pre>{esc(command)}</pre>"
+        f"{caution}<h3>2. Try it</h3>{guide}"
         f"<h3>3. Observe</h3><p>{esc(observe)}</p>"
         f"{action('Open relevant view', target, **params)}"
         "<h3>4. Verify</h3><p>Check actual telemetry, not a simulated score.</p>"
@@ -584,8 +634,8 @@ def lesson_screen(key, state):
         + '</aside><article class="panel lesson">'
         + content
         + "</article></div>"
-        + '<p class="muted">Commands are never executed in the browser. On Windows '
-        "use py -3 instead of python3. Use your authorized local Docker access. "
+        + '<p class="muted">Use the Python executable in your local .venv. '
+        "Commands are never executed by the browser. Use authorized Docker access. "
         "Evidence is current state, not saved progress.</p>"
     )
 
@@ -736,13 +786,15 @@ def traffic_controls():
         for mode, name in buttons
     )
     return (
-        '<section class="panel traffic-control"><div class="panel-head">'
+        '<section class="panel traffic-control"><div id="traffic-readout">'
+        '<div class="panel-head">'
         "<div><h2>Traffic session</h2>"
-        "<p>Choose a scenario to send actual orders. No terminal needed.</p></div>"
+        "<p>Normal: successes · Mixed: slow and failed orders · "
+        "Incident: 50% errors.</p></div>"
         f"{pill(label, tone)}</div>"
         f'<div class="session-counts">{counts}</div>'
         f'<p class="session-status">Scenario: {profile} · Time left: {seconds_left}'
-        f" · {esc(last)}</p>{problem}"
+        f" · {esc(last)}</p>{problem}</div>"
         '<form method="post" action="/hub/traffic" class="traffic-form">'
         f'<input type="hidden" name="token" value="{esc(traffic.TOKEN)}">'
         f'<label>Duration <select name="seconds">{options}</select></label>'
@@ -750,7 +802,7 @@ def traffic_controls():
         f'value="stop"{stop_disabled}>Stop</button></form>'
         '<p class="muted">Session counters are actual HTTP responses, not Prometheus '
         "estimates. Charts update after the next scrape. Only one browser session "
-        "runs at a time; stop it before changing scenario or practicing an outage.</p>"
+        "runs at a time; stop before switching scenarios or practicing an outage.</p>"
         '<div class="start-actions">'
         f"{action('Start guided lab', 'learn')}"
         f"{action('Inspect logs', 'logs', live='1')}"
@@ -788,52 +840,99 @@ def traffic_screen():
     )
 
 
-def prometheus_screen(data):
+def prometheus_screen(data, target):
+    state = {"up": "Up", "down": "Down", "unknown": "Unknown"}.get(target, "Unknown")
+    tone = {"up": "good", "down": "danger"}.get(target, "warning")
+    rows = []
+    for key, title, unit, expression, _ in charts.PANELS[:3]:
+        points = data["series"][key] if data is not None else []
+        latest = points[-1][1] if points and points[-1][0] == data["end"] else None
+        value = number(latest, " " + unit)
+        rows.append(
+            f"<tr><td>{esc(title)}</td><td>{esc(value)}</td>"
+            f"<td><code>{esc(expression)}</code></td></tr>"
+        )
+    table = (
+        '<div class="table-scroll"><table><thead><tr><th>Measurement</th>'
+        "<th>Latest value</th><th>PromQL expression</th></tr></thead><tbody>"
+        + "".join(rows)
+        + "</tbody></table></div>"
+    )
+    target_info = (
+        f"<p>Job: <code>workload</code> · Endpoint: <code>starter:8000/metrics</code> "
+        f"· {pill(state, tone)}</p>"
+        "<p>Scrape interval: 5 seconds. Up means the scrape succeeded, not that "
+        "orders succeeded. The state above comes from the actual targets API.</p>"
+    )
     return (
-        intro("Prometheus scrapes Orders every five seconds and stores time series.")
+        intro("Prometheus collects measurements and evaluates alerting rules.")
         + panel(
             "1. Inspect the scrape target",
-            "<p>Open Targets, find workload and verify its state. Up means a "
-            "successful scrape, not successful customer orders.</p>",
+            target_info,
             native("Open targets", "http://127.0.0.1:19090/targets"),
         )
         + panel(
-            "2. Explore actual PromQL results",
-            chart_cards(data, {"rate", "errors", "latency"}, "Prometheus API"),
+            "2. Explore actual PromQL",
+            '<p class="muted">Latest values from the Prometheus API. Copy an '
+            "expression into the native query UI and compare with Metrics & SLO.</p>"
+            + table,
             native("Open query UI", "http://127.0.0.1:19090/query"),
         )
         + panel(
             "3. Inspect alerting rules",
-            "<p>Prometheus evaluates rules; Alertmanager receives firing alerts. "
-            "Copy a fixed expression from a chart into the native query UI.</p>",
+            "<p>Prometheus evaluates WorkloadDown, HighErrorRate and SLOFastBurn. "
+            "Alertmanager receives and groups those alerts.</p>",
             native("Open rules", "http://127.0.0.1:19090/rules"),
         )
     )
 
 
-def grafana_screen(data):
-    red = native(
-        "Open RED dashboard",
-        "http://127.0.0.1:13000/d/observability-overview?refresh=5s",
-    )
-    slo = native(
-        "Open SLO dashboard",
-        "http://127.0.0.1:13000/d/observability-slo?refresh=5s",
-    )
+def grafana_screen(dashboards):
+    cards = []
+    descriptions = {
+        "observability-overview": (
+            "RED dashboard",
+            "Investigate traffic, errors and response time during a live session.",
+            "Open RED dashboard",
+        ),
+        "observability-slo": (
+            "SLO dashboard",
+            "Compare success ratio, burn rate and the allowed failure budget.",
+            "Open SLO dashboard",
+        ),
+    }
+    for uid, (title, names) in catalog.DASHBOARDS.items():
+        heading, detail, link = descriptions[uid]
+        status = dashboards.get(uid, "unknown")
+        label, tone = {
+            "ready": ("Provisioned", "good"),
+            "changed": ("Configuration differs", "warning"),
+            "unknown": ("Unavailable", "warning"),
+        }[status]
+        fields = "".join(f"<li>{esc(name)}</li>" for name in names)
+        href = f"http://127.0.0.1:13000/d/{uid}?from=now-5m&to=now&refresh=5s"
+        cards.append(
+            '<article class="panel dashboard-catalog">'
+            f'<div class="panel-head"><h2>{esc(heading)}</h2>{pill(label, tone)}</div>'
+            f"<p>{esc(detail)}</p><p class='muted'>{esc(title)}</p>"
+            f"<h3>Expected panels</h3><ul>{fields}</ul>{native(link, href)}</article>"
+        )
     return (
-        intro("Grafana turns Prometheus measurements into provisioned dashboards.")
+        intro("Grafana is the real dashboard application, not another metrics store.")
+        + '<div class="catalog-grid">'
+        + "".join(cards)
+        + "</div>"
         + panel(
-            "Request performance dashboard",
-            chart_cards(data, {"rate", "errors", "latency"}),
-            red,
+            "Try the real dashboard",
+            '<ol class="practice"><li>Start Mixed traffic in the Traffic lab.</li>'
+            "<li>Open a native dashboard. Change its time range to Last 5 minutes."
+            "</li><li>Watch rate, errors and latency change. Open a panel menu "
+            "and use Inspect to see the query or data where available.</li>"
+            "<li>Compare its values with Metrics & SLO. Both read Prometheus.</li>"
+            "</ol><p>Dashboard status is checked against Grafana's actual API. "
+            "Anonymous Viewer access cannot edit the provisioned dashboards. "
+            "Loki and Tempo have their own fixed-query views in this lab.</p>",
+            action("Start traffic", "traffic"),
         )
-        + panel(
-            "Reliability dashboard",
-            chart_cards(data, {"availability", "budget", "burn"}),
-            slo,
-        )
-        + '<div class="hint"><strong>Try this in native Grafana</strong>'
-        "<p>Change the time range, inspect a panel query and watch its refresh "
-        "while the traffic session runs. Viewer access is read-only. Loki and "
-        "Tempo use their dedicated views in this lab.</p></div>"
+        + action("View measured metrics", "metrics")
     )

@@ -1,126 +1,224 @@
 # Observability Platform — SRE & Reliability Engineering
 
-**A hands-on observability platform for monitoring distributed services, investigating incidents and proving recovery using real telemetry.**
+**A hands-on platform for monitoring distributed services, diagnosing failures and verifying recovery with real telemetry.**
 
-The platform combines **Prometheus, Grafana, Loki, Alloy, Alertmanager, OpenTelemetry, Tempo and FastAPI** in a reproducible local environment. Monitor an order-processing service, discover why requests fail or become slow, follow their traces and measure reliability against an SLO.
+Imagine a food delivery service: orders are coming in, some are slow, and some fail. How do you know what broke, where it broke, and whether it is fixed?
 
-The **Observability Control Center** brings the tools together with continuous local traffic, guided exercises and interactive knowledge checks. No AWS account, Kubernetes cluster or paid service is required.
+Observability Platform combines **Prometheus, Grafana, Loki, Alloy, Alertmanager, OpenTelemetry, Tempo and FastAPI** in a reproducible local lab. Start real synthetic orders from the **Control Center**, inspect measurements and individual events, follow requests across services, and learn how engineers handle reliability incidents.
+
+No AWS account, Kubernetes cluster or paid service is required.
 
 *Developed by Moshe Bogo*
 
 [![CI](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-![Observability Control Center — overview, traffic session, tool navigation and request charts](docs/assets/control-center.jpg)
+![Observability Control Center](docs/assets/reviewer-final.jpg)
 
-*Earlier Control Center preview, rendered in Chromium using illustrative test data. Live lab data is collected from the running services.*
+*Actual Control Center rendered in Chromium with illustrative test data. The running lab reads actual telemetry.*
 
 ## What does it do?
 
-| Engineering question | What you can do |
+| Engineering question | What you can actually do |
 | --- | --- |
-| Is the service working? | Follow real traffic, request success and latency. |
-| Why is an order slow or failing? | Inspect the actual log, then follow its distributed trace. |
-| Are we meeting our reliability goal? | Investigate the 99.9% teaching SLO, error budget and burn alerts. |
-| Can we detect and recover from an outage? | Stop only the local Orders service, observe the alert and verify restoration. |
+| Is the service reachable? | Inspect the real Prometheus scrape target. |
+| Are users seeing slow or failed orders? | Generate orders, analyze RED metrics and open real Grafana dashboards. |
+| Which request failed, and where? | Find a Loki event and follow its Tempo trace across Orders and Inventory. |
+| Are we meeting the reliability target? | Inspect the five-minute SLO, error budget and real burn alerts. |
+| Can we recover from an outage? | Stop the dedicated local Orders service, observe WorkloadDown, restore and verify. |
 
-## Start locally
+## Run requirements — choose your operating system
 
-Requirements: Git, Python 3.11+, trusted local Docker Engine/Desktop with Compose v2, and a browser. First build downloads Linux images; allow sufficient memory and disk space for nine services.
+Use an isolated project-local **`.venv`**, never global pip. Normal reviewers
+install **no host Python packages**: the launcher and verification scripts use
+Python's standard library. Docker installs the application's own dependencies
+inside the images.
 
 | OS | Setup |
 | --- | --- |
-| Linux | [Ubuntu / Debian](docs/linux.md) |
-| Windows | [Docker Desktop / WSL 2](docs/windows.md) |
-| macOS | [Docker Desktop · Intel / Apple silicon](docs/macos.md) |
+| Linux | [Ubuntu / Debian, including authorized Docker sudo](docs/linux.md) |
+| Windows | [PowerShell + Docker Desktop or WSL 2](docs/windows.md) |
+| macOS | [Docker Desktop + Python, Intel / Apple silicon](docs/macos.md) |
+
+[Full requirements, ports and troubleshooting](docs/REQUIREMENTS.md).
+
+You need Python 3.11+ with venv, Git, a trusted local Docker Engine/Desktop with
+Compose v2 and a browser. The first build downloads images. Linux/amd64 is the
+CI reference; Windows/macOS instructions are documented, not independently
+runtime-certified.
+
+### Linux or macOS
+
+Run one command at a time; **stop on any error or resource warning before building**.
 
 ```bash
 git clone https://github.com/Mishkaaass/observability-platform.git
 cd observability-platform
-docker context show
-docker info
-docker compose config --quiet
-docker compose up -d --build
-python3 scripts/integration-observability.py healthy
+python3 -m venv .venv
+source .venv/bin/activate
+python scripts/lab.py doctor
+python scripts/lab.py start
 ```
 
-**Stop on any failure.** Use the [authorized Linux sudo path](docs/linux.md) if Docker access is denied; never change socket permissions. Windows PowerShell uses `py -3` instead of `python3`. Use the same engine and checkout for every operation.
+If authorized access to a standard rootful Linux Docker engine requires sudo,
+run `sudo -v` separately, type your password manually, then append
+`--linux-sudo` to the launcher commands. See [Linux setup](docs/linux.md).
+Never run Python as root, change Docker socket permissions or switch a working
+Docker engine.
 
-Open **[http://127.0.0.1:18003/hub](http://127.0.0.1:18003/hub)**.
+### Windows — native PowerShell
 
-## Experience real traffic
+```powershell
+git clone https://github.com/Mishkaaass/observability-platform.git
+cd observability-platform
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe scripts/lab.py doctor
+.\.venv\Scripts\python.exe scripts/lab.py start
+```
 
-Open Overview or Traffic lab. Choose a duration and start **Normal**, **Mixed** or **Incident**. The session continues while you navigate; a single bounded worker sends real HTTP orders to the internal Orders API. The visible counters record actual responses, separate from Prometheus's rolling estimates.
+This path does not require changing PowerShell execution policy. For WSL 2,
+use the Linux commands inside Ubuntu with Docker Desktop integration enabled.
 
-- Normal: successful orders establish a baseline.
-- Mixed: fast and slow successes plus failures.
-- Incident: half the requests fail; investigate alerts and linked traces.
-- Stop: ends the session after the current request. Stop before switching profiles or practicing an outage.
+After the launcher prints its successful checks, open
+**[http://127.0.0.1:18003/](http://127.0.0.1:18003/)** (also `/hub`).
+Startup checks the resolved Compose policy, the local engine, existing project
+scope, all nine running containers and actual service APIs. It preserves
+named volumes. It does not start traffic automatically.
 
-Live refresh follows your navigation on telemetry screens, updating the view every five seconds without reloading the page. Graphs show the last five minutes. Normal traffic does not erase the previous SLO history; let that window age out. No browser command execution, Docker access or external destination is introduced. Sessions stop scheduling new requests after at most 30 minutes; the last in-flight request may finish.
+## First visit — a guided exploration
 
-Optional terminal alternative (do not use concurrently with browser sessions): `python3 scripts/traffic_stream.py mixed --seconds 600`.
+1. **Start Normal:** choose five minutes and click Normal in Overview.
+   Watch actual HTTP response counters increase.
+2. **Understand measurements:** open Prometheus for the real scrape target
+   and PromQL results; open Metrics & SLO for measured time series.
+3. **Use Grafana:** open the native RED dashboard from the Grafana catalog.
+   Change its time range and inspect a panel.
+4. **Create a problem:** stop Normal, start Incident. Find a failed order in
+   Loki, open its Tempo trace and inspect Alertmanager and the SLO.
+5. **Recover:** stop Incident and start Normal again. New orders succeed;
+   the rolling SLO may retain earlier errors for five minutes.
+6. **Learn:** follow the seven Guided lab exercises and ten Knowledge check
+   questions. The optional container outage uses the explicit terminal drill.
 
-## Explore each tool
+Normal sends successful requests. Mixed repeats 70% fast successes,
+20% slow successes and 10% failures. Incident repeats a 50% failure pattern.
+One sequential worker sends real orders, pauses between requests and stops
+scheduling automatically after the chosen duration (at most 30 minutes).
+Stop before switching profiles. Do not run the optional terminal stream
+concurrently. Live updates follow navigation without full page reloads.
 
-| Screen | Hands-on experience |
+Session counters count actual HTTP responses. Graphs show sampled
+measurements, not exact session totals. The RED rate uses one minute, SLO
+uses five minutes, and chart history covers five minutes. Missing traffic
+does not prove that requests succeed.
+
+## What each screen teaches
+
+| Screen | Purpose |
 | --- | --- |
-| Overview | Current reachability, request success, budget and alerts. |
-| Prometheus | Actual range queries; open native targets, PromQL and rules. |
-| Grafana | Real RED and SLO charts; open provisioned dashboards and change time range. |
-| Metrics & SLO | Rate, errors, p95 duration, availability and burn. |
-| Alerts · Alertmanager | Understand firing conditions and investigate next steps. |
-| Request logs · Loki | Select actual LogQL filters, inspect a sanitized JSON event and correlate trace ID. |
-| Request traces · Tempo | Follow a request through both services and compare span durations. |
-| Guided lab | Seven ordered experiments with live evidence checks. |
-| Knowledge check | Ten questions with explanations. |
+| Overview | Start traffic, inspect reachability, quick graphs and current alerts. |
+| Traffic lab | Select a bounded scenario, see exact response counts and stop. |
+| Prometheus | Actual scrape target status, PromQL values and native Targets / Query / Rules. |
+| Metrics & SLO | Six measured time series: rate, errors, p95, availability, budget and burn. |
+| Grafana dashboards | Verify and open the two actual provisioned dashboards. Practice time range and panel inspection, not duplicate charts. |
+| Alerts · Alertmanager | Real firing alerts, explanations and suggested investigation steps. |
+| Request logs · Loki | Execute fixed LogQL filters, inspect sanitized JSON and open a trace. |
+| Request traces · Tempo | Inspect recent traced orders, including failed and slow filters; see linked parent operations and durations. |
+| Guided lab / Knowledge check | Seven hands-on exercises, real evidence checks and ten questions. |
 
-**[Complete reviewer walkthrough](docs/REVIEWER_LAB.md)** · [Engineering learning path](docs/LEARNING_PATH.md)
+[Reviewer walkthrough](docs/REVIEWER_LAB.md) · [Engineering learning path](docs/LEARNING_PATH.md)
 
-## Architecture
+## Architecture — follow an order
 
 ```mermaid
 flowchart LR
-  A[Orders API] -->|HTTP + trace context| I[Inventory API]
-  A -->|metrics| P[Prometheus]
-  A -->|JSON logs and spans| C[Alloy]
+  U[Local engineer] --> S[Control Center]
+  S -->|bounded order session| A[Orders API]
+  A -->|HTTP and trace context| I[Inventory API]
+  P[Prometheus] -->|scrape metrics| A
+  A -->|JSON log file and spans| C[Alloy]
   I -->|spans| C
   C --> L[(Loki)]
   C --> T[(Tempo)]
-  P -->|rules| AM[Alertmanager]
+  P -->|firing alerts| AM[Alertmanager]
   G[Grafana] -->|PromQL| P
-  S[Control Center] -->|bounded reads| P
+  S -->|fixed reads| P
   S --> G
   S --> L
   S --> T
   S --> AM
-  U[Local engineer] --> S
 ```
 
-Prometheus stores measurements; Grafana visualizes them. Alloy collects events and spans, Loki stores logs, Tempo stores traces, and Alertmanager receives alerts. FastAPI provides the actual workload. The Control Center connects the signals without executing commands or forwarding arbitrary queries.
+| Component | Why it exists |
+| --- | --- |
+| Orders / Inventory | Real HTTP workload and service-to-service call. |
+| Prometheus | Collect numeric measurements, store time series, evaluate rules. |
+| Grafana | Query measurements and render dashboards; not a second metrics store. |
+| Alloy / Loki | Collect and forward structured events; Loki stores and queries them. |
+| OpenTelemetry / Tempo | Propagate trace context and store linked operations. |
+| Alertmanager | Receive and group alerts from Prometheus; no external delivery configured. |
 
-## Incident and recovery
+## Optional real outage and recovery
 
-After stopping the traffic session, run in your dedicated lab:
+Stop all traffic first. From the same checkout and activated `.venv`, run
+these commands **separately**. Observe WorkloadDown between them and restore
+immediately.
 
 ```bash
-python3 scripts/incident_drill.py down
-python3 scripts/incident_drill.py recover
+python scripts/incident_drill.py down
+python scripts/incident_drill.py recover
 ```
 
-Run separately and observe **Alerts** between them; restore immediately. The helper verifies the selected local engine, exact checkout, container identity and port; it stops on Docker access failure and attempts restoration if the outage check fails. On authorized standard rootful Linux, append `--linux-sudo` to both commands. Never use it to switch a working different engine. Recovery of an already-running service verifies current state, not a past outage.
+On authorized rootful Linux append `--linux-sudo` to both. In native
+PowerShell use the explicit venv Python executable. The helper verifies the
+existing local container, checkout and loopback port, refuses active browser
+traffic and attempts restoration if the outage check fails. Recovery of an
+already-running service is current-state evidence, not an outage transition.
 
-The one-minute request rate, five-minute teaching SLO and five-minute Control Center chart history answer different questions. No data is not proof of health. See [SLO design](docs/SLO_DESIGN.md) and [tracing design](docs/TRACING_DESIGN.md).
+## Verify, update, develop and stop
+
+| Launcher command (inside the venv) | What it does |
+| --- | --- |
+| `python scripts/lab.py doctor` | Read-only local engine, configuration, project ownership and resource checks. |
+| `python scripts/lab.py start` | Build and start the dedicated stack; serialize Compose operations. |
+| `python scripts/lab.py check` | Read-only running containers and real health checks. |
+| `python scripts/lab.py verify` | Explicit bounded synthetic incident; verify metrics, logs, traces, alerts and stop. Affects SLO history. |
+| `python scripts/lab.py update` | Rebuild only Studio after an interface update. |
+| `python scripts/lab.py stop` | Stop the dedicated lab and preserve volumes. |
+
+Use the same authorized Docker option each time. Stop traffic before
+mutations. The launcher reports available resources, blocks a build when
+Linux reports critically low available memory or checkout disk space,
+and never deletes volumes. These are conservative guards, not guarantees
+against system-wide resource exhaustion. See [requirements](docs/REQUIREMENTS.md).
+
+Developer-only setup inside the venv:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
+python -m ruff check .
+```
+
+Browser testing instructions are in [requirements](docs/REQUIREMENTS.md).
+Reviewers do not need these packages. Never run CI's disposable cleanup
+script on a reviewer machine.
 
 ## Security and verification
 
-Seven required CI gates protect main, including unit and browser tests, dependency and secret audits, Trivy, isolated API scanning and real nine-service integration. Ports bind only to localhost; containers are non-root with read-only roots, dropped capabilities and bounded resources. Grafana is a local anonymous Viewer; do not expose this stack to a network.
+Seven required CI gates cover code quality, unit tests, dependency audits,
+secret scanning, container security with real integration, API/browser
+security and isolated ZAP scanning of the sample JSON API. The runtime uses
+fixed localhost ports, non-root containers, read-only roots, dropped
+capabilities, bounded resources, pinned upstream images and a specific
+Compose safety contract. The browser can only start/stop its own bounded
+synthetic workload; no shell, Docker socket or arbitrary proxy is available.
 
-**Scope:** Verified local educational lab, not production certification. Three pinned upstream development snapshots remain a documented temporary baseline. Trivy blocks CRITICAL and fixable HIGH findings and reports unfixed HIGH; no stable release or image publication is claimed. Linux is the verified reference; Windows and macOS paths are documented, not independently certified.
+**Scope:** local education, not production certification. Native tools are
+trusted local viewers, not hardened multi-user services. Three pinned
+upstream development snapshots remain a temporary reviewed baseline.
+Trivy blocks CRITICAL and fixable HIGH and reports unfixed HIGH.
+No stable release or GHCR publication is claimed.
 
-[Security](SECURITY.md) · [Image provenance](docs/IMAGE_SOURCES.md) · [Acceptance evidence and remaining limits](docs/RELEASE_READINESS.md)
-
-## Stop safely
-
-Stop the browser session with **Stop** (or Ctrl+C for the optional terminal stream). Use `docker compose stop` in the selected checkout (or the same authorized Linux sudo command used to start it). Volumes remain intact. Never delete unrelated containers or volumes.
+[Security model](SECURITY.md) · [Image sources](docs/IMAGE_SOURCES.md) · [Acceptance evidence and limitations](docs/RELEASE_READINESS.md)
 
 MIT licensed.

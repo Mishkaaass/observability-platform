@@ -223,3 +223,18 @@ button:focus-visible, select:focus-visible { outline: 3px solid #4b9ed0; outline
 
 .live-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #live-feedback { font-size: 11px; color: var(--muted); }
+
+/* Purpose-specific screens and an explicit first-visit flow. */
+.journey { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+.journey b { display: inline-grid; place-items: center; width: 24px; height: 24px; background: #e0ecf2; color: var(--accent); border-radius: 50%; margin-right: 4px; }
+.catalog-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.dashboard-catalog ul,.practice { margin: 12px 0 18px; padding-left: 22px; color: var(--muted); font-size: 14px; }
+.dashboard-catalog li,.practice li { margin: 6px 0; }
+.dashboard-catalog h3 { margin-top: 16px; }
+.dashboard-catalog .button { margin-top: 4px; }
+@media (max-width: 800px) { .catalog-grid { grid-template-columns: minmax(0,1fr); } }
+
+/* Keep the long query and reference tables within narrow viewports. */
+.workspace,.panel,.catalog-grid > *, .tool-grid > * { min-width: 0; }
+.dashboard-catalog .panel-head { align-items: flex-start; }
+@media (max-width: 480px) { .session-counts > div { padding: 8px; } .session-counts span { overflow-wrap: anywhere; } .journey { gap: 6px 12px; } }

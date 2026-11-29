@@ -16,6 +16,8 @@ have been independently verified. No vulnerability exception was introduced.
 | Final hardening and dependency consolidation | [Main run 46254949740](https://github.com/Mishkaaass/observability-platform/actions/runs/46254949740) — seven gates passed |
 | Unified Control Center | [Main run 46258040488](https://github.com/Mishkaaass/observability-platform/actions/runs/46258040488) — seven gates passed |
 | Responsive Control Center redesign | [Main run 46259496156](https://github.com/Mishkaaass/observability-platform/actions/runs/46259496156) — seven gates passed |
+| Dedicated tool navigation and CLI traffic | [PR #15](https://github.com/Mishkaaass/observability-platform/pull/15) — seven gates passed |
+| Interactive live traffic and in-place refresh | [Main run 46265419788](https://github.com/Mishkaaass/observability-platform/actions/runs/46265419788) — seven gates passed |
 
 Each link refers to a particular revision, not proof of every later commit.
 The candidate must pass all seven gates on its own revision. A real browser
@@ -140,3 +142,19 @@ measurements. It was captured in the browser job for PR #15. For an optional
 regeneration on the development machine, set `RUN_BROWSER_SECURITY=1` and
 `CAPTURE_PREVIEW=1` when running `tests/test_studio_browser.py` with pytest and
 its documented browser dependencies. CI does not publish repository changes.
+
+## Verified baseline before reviewer finalization
+
+Main `aef11f3` passed the seven required gates in run 46265419788. PR #16
+verified actual 200/503 session responses, increasing Prometheus counter,
+fresh Loki log, four Tempo spans, active burn alert and stopped traffic.
+The owner reported an idle local counter (306 to 306) before installing
+that version, followed by a terminal closure during a later update attempt.
+The cause of the closure is not established; no successful latest local
+acceptance is claimed. The final reviewer candidate needs its own CI and
+local acceptance evidence. Older passes do not certify later revisions.
+
+The updated reviewer preview (`docs/assets/reviewer-final.jpg`) was captured
+from the actual Chromium browser regression on PR #17, run 46266549552.
+It uses explicitly illustrative fixture values, not live operational telemetry.
+Regenerate the current preview with the optional CAPTURE_PREVIEW flag.

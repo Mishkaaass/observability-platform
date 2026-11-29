@@ -34,6 +34,12 @@ def test_learning_navigation(monkeypatch):
         },
     )
     monkeypatch.setattr(studio_hub, "direct_charts", studio_hub.safe_charts)
+    monkeypatch.setattr(studio_hub.catalog, "workload_target", lambda: "up")
+    monkeypatch.setattr(
+        studio_hub.catalog,
+        "dashboard_catalog",
+        lambda: dict.fromkeys(studio_hub.catalog.DASHBOARDS, "ready"),
+    )
     monkeypatch.setattr(studio, "query_loki", lambda view: [])
     calls = []
     session_data = studio_traffic.TrafficSession.initial()
@@ -116,14 +122,16 @@ def test_learning_navigation(monkeypatch):
                     expect(
                         page.get_by_role("heading", name="Explore actual PromQL")
                     ).to_be_visible()
-                    page.get_by_role("link", name="Live: off").click()
+                    page.get_by_role("link", name="Enable live").click()
                     expect(page.locator('script[src="/hub-live.js"]')).to_have_count(1)
                     page.get_by_role("link", name="Pause live").click()
                     expect(page.locator('script[src="/hub-live.js"]')).to_have_count(0)
-                    nav.get_by_role("link", name="Grafana", exact=True).click()
+                    nav.get_by_role("link", name="Grafana dashboards").click()
                     expect(
                         page.get_by_role("link", name="Open RED dashboard")
                     ).to_be_visible()
+                    expect(page.locator(".dashboard-catalog")).to_have_count(2)
+                    expect(page.locator(".spark")).to_have_count(0)
                     nav.get_by_role("link", name="Metrics & SLO").click()
                     expect(
                         page.get_by_role("heading", name="Reliability and error budget")
@@ -153,11 +161,14 @@ def test_learning_navigation(monkeypatch):
                     assert page.locator("iframe").count() == 0
                     for width in (1440, 390):
                         page.set_viewport_size({"width": width, "height": 900})
+                        for tab, _, _ in studio_hub.ui.NAV:
+                            response = page.goto(hub_url + "?tab=" + tab)
+                            assert response is not None and response.status == 200
+                            assert page.evaluate(
+                                "document.documentElement.scrollWidth <= innerWidth"
+                            ), tab
+                            assert page.locator(".sidebar").is_visible()
                         page.goto(hub_url)
-                        assert page.evaluate(
-                            "document.documentElement.scrollWidth <= innerWidth"
-                        )
-                        assert page.locator(".sidebar").is_visible()
                         assert page.locator(".stat").count() == 4
                     # Capture the actual UI with explicitly synthetic fixture data.
                     monkeypatch.setattr(
@@ -190,14 +201,25 @@ def test_learning_navigation(monkeypatch):
                         "safe_charts",
                         lambda: {"start": 0, "end": 300, "series": series},
                     )
+                    session_data.update(
+                        state="running",
+                        profile="mixed",
+                        responses=120,
+                        success=108,
+                        server_errors=12,
+                        last_status=200,
+                        last_duration_ms=25,
+                        remaining_seconds=240,
+                    )
                     page.set_viewport_size({"width": 1440, "height": 900})
                     page.goto(hub_url)
                     assert page.locator(".spark").count() == 3
                     if os.getenv("CAPTURE_PREVIEW") == "1":
                         page.screenshot(
-                            path="docs/assets/control-center.jpg",
+                            path="docs/assets/reviewer-final.jpg",
                             type="jpeg",
-                            quality=78,
+                            quality=76,
+                            full_page=True,
                         )
                 finally:
                     browser.close()

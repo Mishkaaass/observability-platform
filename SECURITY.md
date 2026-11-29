@@ -46,7 +46,7 @@ ZAP tests the sample stateless JSON API on a disposable internal-network contain
 not arbitrary endpoints or external services. Third-party monitoring images also
 undergo Trivy scans: all CRITICAL and fixable HIGH findings block; unfixed HIGH
 findings are reported and require review. Scanner errors block. A green check
-proves only the stated policy, not absence of vulnerabilities. The current Prometheus and Alertmanager images are digest-pinned upstream development snapshots chosen because the stable versions failed the gate. This is a documented temporary lab choice, not a production approval; see [image review](docs/IMAGE_SOURCES.md). Dependabot proposes
+proves only the stated policy, not absence of vulnerabilities. The current Prometheus, Alertmanager and Tempo images are digest-pinned upstream development snapshots chosen because the stable versions failed the gate. This is a documented temporary lab choice, not a production approval; see [image review](docs/IMAGE_SOURCES.md). Dependabot proposes
 updates; each must be reviewed. No unverified or skipped gate enables CD.
 
 The CD job publishes only a candidate workload image, scans/smokes the exact
@@ -126,3 +126,19 @@ The host incident helper requires a trusted local context, validates the exact
 existing container's checkout and port, and refuses endpoint overrides. Linux
 sudo is an explicit user option, not automatic privilege escalation. Stop
 traffic before the outage exercise; recovery is best effort after interruption.
+
+## Reviewer launcher and tool catalog
+
+The launcher requires a virtual environment and non-root user. It selects the
+trusted local Docker context (or authorized Linux sudo), resolves the explicit
+Compose file, checks the repository-specific policy, and verifies existing
+container checkout labels and expected named-resource ownership before acting.
+It checks available resources before builds and serializes Compose operations.
+Stop preserves volumes. These are accidental-misuse guards, not guarantees
+against concurrent administrators, a compromised daemon or resource exhaustion.
+The browser has no access to the launcher. The Grafana catalog reads two fixed
+UIDs and compares expected panel metadata; Prometheus reads the fixed workload
+target and allowlisted queries. Metadata presence is not a security scan or
+proof of every panel's runtime; real datasource integration is tested separately.
+The browser session must be stopped before a host-side outage. The CLI stream
+must also be stopped by the operator; it is not managed by the browser.

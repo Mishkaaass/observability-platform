@@ -11,7 +11,7 @@ from typing import Literal
 from urllib.parse import urlencode
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.studio_hub import router as hub_router
@@ -207,7 +207,12 @@ def stylesheet():
     return Response(CSS, media_type="text/css")
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.get("/")
+def landing(view: View = "all"):
+    return RedirectResponse("/hub" if view == "all" else f"/hub?tab=logs&view={view}")
+
+
+@app.get("/legacy/logs", response_class=HTMLResponse)
 def home(view: View = "all"):
     status_code = 200
     try:
@@ -239,8 +244,9 @@ def home(view: View = "all"):
         "<p>Real workload events from Alloy and Loki. Read-only local lab.</p>"
         '<nav><a href="/hub">Control Center</a><a href="/learn">Engineering Lab</a>'
         '<a href="/overview">Live overview</a>'
-        '<a href="/?view=all">All requests</a>'
-        '<a href="/?view=errors">HTTP 503</a><a href="/?view=slow">Slow requests</a>'
+        '<a href="/legacy/logs?view=all">All requests</a>'
+        '<a href="/legacy/logs?view=errors">HTTP 503</a>'
+        '<a href="/legacy/logs?view=slow">Slow requests</a>'
         '<a href="http://127.0.0.1:13000/d/observability-overview">RED metrics</a>'
         '<a href="http://127.0.0.1:13000/d/observability-slo">SLO / Budget</a>'
         '<a href="http://127.0.0.1:19093/">Alerts</a></nav>'

@@ -52,6 +52,12 @@ def mock_backends(monkeypatch):
         lambda: metrics.parse_range(range_payload([[0, "2"], [15, "3"]]), 0, 15),
     )
     monkeypatch.setattr(studio, "query_loki", lambda view: [])
+    monkeypatch.setattr(studio_hub.catalog, "workload_target", lambda: "up")
+    monkeypatch.setattr(
+        studio_hub.catalog,
+        "dashboard_catalog",
+        lambda: dict.fromkeys(studio_hub.catalog.DASHBOARDS, "ready"),
+    )
     monkeypatch.setattr(studio_hub.learning, "result", lambda m: {"state": "pass"})
 
 
@@ -265,3 +271,48 @@ def test_traffic_rejects_cross_site_and_oversize_form():
     )
     assert response.status_code == 413
     assert client.get("/hub/traffic").status_code == 405
+
+
+def test_grafana_is_catalog_not_duplicate_metrics(monkeypatch):
+    mock_backends(monkeypatch)
+
+    def forbidden():
+        raise AssertionError("catalog must not query metric ranges")
+
+    monkeypatch.setattr(studio_hub, "safe_charts", forbidden)
+    page = client.get("/hub?tab=grafana")
+    assert page.status_code == 200
+    assert page.text.count("Provisioned") == 2
+    assert "Expected panels" in page.text
+    assert 'class="spark"' not in page.text
+    assert "Open SLO dashboard" in page.text
+
+
+def test_grafana_unavailable_is_not_provisioned(monkeypatch):
+    monkeypatch.setattr(
+        studio_hub.catalog,
+        "dashboard_catalog",
+        lambda: dict.fromkeys(studio_hub.catalog.DASHBOARDS, "unknown"),
+    )
+    page = client.get("/hub?tab=grafana")
+    assert page.status_code == 503
+    assert "Unavailable" in page.text
+    assert "Provisioned" not in page.text
+
+
+def test_traces_accept_normal_orders(monkeypatch):
+    mock_backends(monkeypatch)
+    trace_id = "a" * 32
+    event = {
+        "timestamp": "2026-11-29T00:00:00+00:00",
+        "event": "workload_request",
+        "route": "/lab/order",
+        "status": 200,
+        "duration_ms": 20,
+        "trace_id": trace_id,
+    }
+    monkeypatch.setattr(studio, "query_loki", lambda view: [event])
+    page = client.get("/hub?tab=traces")
+    assert "Recent traced orders" in page.text
+    assert trace_id in page.text
+    assert "All orders" in page.text
