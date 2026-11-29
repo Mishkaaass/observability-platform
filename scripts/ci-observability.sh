@@ -19,6 +19,8 @@ cleanup() {
   exit "$rc"
 }
 trap cleanup EXIT
+python3 -m venv .venv
+.venv/bin/python scripts/lab.py doctor
 docker compose config --quiet
 docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
 docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus test rules /etc/prometheus/rules-test.yml
@@ -33,7 +35,7 @@ for service in starter studio grafana inventory; do
   sh scripts/scan-image.sh "$image"
 done
 docker compose up -d --no-build --pull never
-python3 scripts/integration-observability.py healthy
+.venv/bin/python scripts/lab.py check
 python3 scripts/integration-observability.py slo-empty
 python3 scripts/traffic_stream.py healthy --seconds 12
 python3 scripts/generate_traffic.py healthy --count 12

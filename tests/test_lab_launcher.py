@@ -1,0 +1,60 @@
+"""Fail closed before Compose mutations and never delete volumes."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import lab  # noqa: E402
+
+
+def container(service="studio", checkout=None):
+    return {
+        "Config": {
+            "Labels": {
+                "com.docker.compose.project": "obs",
+                "com.docker.compose.service": service,
+                "com.docker.compose.project.working_dir": str(checkout or lab.ROOT),
+            },
+        },
+        "State": {"Running": True},
+    }
+
+
+def test_scope_refuses_other_checkout_and_unknown_service():
+    assert lab.check_scope([container()], "obs") == {"studio"}
+    with pytest.raises(ValueError, match="shared"):
+        lab.check_scope([container(checkout=lab.ROOT / "other")], "obs")
+    with pytest.raises(ValueError, match="shared"):
+        lab.check_scope([container(service="foreign")], "obs")
+
+
+def test_failed_preflight_never_mutates(monkeypatch):
+    calls = []
+
+    def fail(prefix):
+        raise ValueError("unsafe configuration")
+
+    monkeypatch.setattr(lab, "preflight", fail)
+    monkeypatch.setattr(lab, "run", lambda *args, **kwargs: calls.append(args))
+    with pytest.raises(ValueError, match="unsafe"):
+        lab.execute("start", ["docker"])
+    assert not calls
+
+
+def test_stop_only_uses_stop(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        lab,
+        "preflight",
+        lambda prefix: (["docker", "compose", "-p", "obs"], "obs", [container()]),
+    )
+    monkeypatch.setattr(lab, "run", lambda args, **kwargs: calls.append(args))
+    lab.execute("stop", ["docker"])
+    assert calls == [["docker", "compose", "-p", "obs", "stop"]]
+
+
+def test_check_requires_all_services():
+    with pytest.raises(ValueError, match="nine"):
+        lab.check_running([container()], "obs")

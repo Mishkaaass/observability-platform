@@ -44,7 +44,18 @@
             );
             if (!next.getElementById("live-content")) throw Error("view");
             updateSection(next, "live-header");
+            updateSection(next, "traffic-readout");
             updateSection(next, "live-content");
+            // Controls remain usable even when a focused select pauses chart updates.
+            for (const button of document.querySelectorAll(".traffic-form button")) {
+                const incoming = Array.from(
+                    next.querySelectorAll(".traffic-form button")
+                ).find(item => item.value === button.value);
+                if (incoming) button.disabled = incoming.disabled;
+            }
+            const token = document.querySelector(".traffic-form input[name=token]");
+            const incomingToken = next.querySelector(".traffic-form input[name=token]");
+            if (token && incomingToken) token.value = incomingToken.value;
             const content = document.getElementById("live-content");
             if (content && content.contains(document.activeElement)) {
                 feedback.textContent = "Live · updates resume after interaction";

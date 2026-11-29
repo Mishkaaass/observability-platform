@@ -3,3 +3,5 @@
 !requirements.txt
 !app/
 !app/*.py
+!app/*.css
+!app/*.js

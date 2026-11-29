@@ -34,6 +34,12 @@ def test_learning_navigation(monkeypatch):
         },
     )
     monkeypatch.setattr(studio_hub, "direct_charts", studio_hub.safe_charts)
+    monkeypatch.setattr(studio_hub.catalog, "workload_target", lambda: "up")
+    monkeypatch.setattr(
+        studio_hub.catalog,
+        "dashboard_catalog",
+        lambda: dict.fromkeys(studio_hub.catalog.DASHBOARDS, "ready"),
+    )
     monkeypatch.setattr(studio, "query_loki", lambda view: [])
     calls = []
     session_data = studio_traffic.TrafficSession.initial()
@@ -116,14 +122,16 @@ def test_learning_navigation(monkeypatch):
                     expect(
                         page.get_by_role("heading", name="Explore actual PromQL")
                     ).to_be_visible()
-                    page.get_by_role("link", name="Live: off").click()
+                    page.get_by_role("link", name="Enable live").click()
                     expect(page.locator('script[src="/hub-live.js"]')).to_have_count(1)
                     page.get_by_role("link", name="Pause live").click()
                     expect(page.locator('script[src="/hub-live.js"]')).to_have_count(0)
-                    nav.get_by_role("link", name="Grafana", exact=True).click()
+                    nav.get_by_role("link", name="Grafana dashboards", exact=True).click()
                     expect(
                         page.get_by_role("link", name="Open RED dashboard")
                     ).to_be_visible()
+                    expect(page.locator(".dashboard-catalog")).to_have_count(2)
+                    expect(page.locator(".spark")).to_have_count(0)
                     nav.get_by_role("link", name="Metrics & SLO").click()
                     expect(
                         page.get_by_role("heading", name="Reliability and error budget")

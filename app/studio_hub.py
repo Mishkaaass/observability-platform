@@ -9,6 +9,7 @@ from urllib.parse import parse_qs
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
+from app import studio_catalog as catalog
 from app import studio_hub_metrics as charts
 from app import studio_hub_views as ui
 from app import studio_learning as learning
@@ -155,10 +156,11 @@ def screen(tab, view, trace_id, lesson, mission, question, answer, q):
         return ui.traffic_screen(), False
     if tab == "prometheus":
         data = direct_charts()
-        return ui.prometheus_screen(data), data is None
+        target = catalog.workload_target()
+        return ui.prometheus_screen(data, target), data is None or target is None
     if tab == "grafana":
-        data = safe_charts()
-        return ui.grafana_screen(data), data is None
+        dashboards = catalog.dashboard_catalog()
+        return ui.grafana_screen(dashboards), "unknown" in dashboards.values()
     if tab == "metrics":
         data = safe_charts()
         return ui.metric_screen(data), data is None
@@ -171,8 +173,14 @@ def screen(tab, view, trace_id, lesson, mission, question, answer, q):
         return ui.log_screen(events, view), events is None
     if tab == "traces":
         data, notice, partial = read_trace(trace_id)
-        events = read_logs("slow")
-        content = ui.trace_screen(data, trace_id, notice, events)
+        events = read_logs(view)
+        if events is not None:
+            events = [
+                event
+                for event in events
+                if event["route"] == "/lab/order" and event.get("trace_id")
+            ]
+        content = ui.trace_screen(data, trace_id, notice, events, view)
         return content, partial or events is None
     if tab == "learn":
         state = learning.result(mission)["state"] if mission else None
@@ -222,7 +230,7 @@ def render_hub(tab, view, trace_id, lesson, mission, question, answer, q, live):
         current, view, trace_id, lesson, mission, question, answer, q
     )
     params = {"tab": current}
-    if current == "logs":
+    if current in {"logs", "traces"}:
         params["view"] = view
     if current == "traces" and trace_id:
         params["trace_id"] = trace_id
@@ -244,6 +252,7 @@ def render_hub(tab, view, trace_id, lesson, mission, question, answer, q, live):
         "metrics",
         "alerts",
         "logs",
+        "traces",
     }
     live_on = live_capable and live == "1"
     toggle = ui.url(**params, live="0" if live_on else "1") if live_capable else ""
