@@ -155,10 +155,13 @@ def layout(current, content, refresh, now, partial, live_on=False, toggle=""):
         live_control = f'<a class="button secondary" href="{toggle}">{label}</a>'
     if live_on:
         live_script = '<script src="/hub-live.js" defer></script>'
-        live_feedback = '<span id="live-feedback" role="status">Live · 5 s</span>'
+        live_feedback = '<span id="live-feedback" role="status">Live · session 1 s / telemetry 5 s</span>'
     session = traffic.session.snapshot()
     session_state = session["state"].capitalize()
-    session_link = action(f"Traffic: {session_state}", "traffic")
+    session_link = (
+        f'<a id="traffic-header" class="button secondary" href="{url(tab="traffic")}">'
+        f"Traffic: {esc(session_state)}</a>"
+    )
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -183,7 +186,7 @@ def layout(current, content, refresh, now, partial, live_on=False, toggle=""):
         '</div></header><main id="main" tabindex="-1">'
         f'<div class="page-title"><h1>{esc(title)}</h1></div>'
         f'<div id="live-content">{content}</div>'
-        "<footer>Local lab · Optional live refresh every 5 seconds · "
+        "<footer>Local lab · Session 1 s / telemetry 5 s when live · "
         "No data is not proof of health.</footer></main></div></div></body></html>"
     )
 
@@ -252,11 +255,11 @@ def summary_cards(snapshot):
         success_tone = "warning"
     budget_tone = "danger" if budget is not None and budget < 0 else "neutral"
     budget_value = number(budget, "%")
-    budget_caption = "Allowed failure budget remaining"
+    budget_caption = "Rolling 5 min · not this session"
     if budget is not None and budget < 0:
         budget_value = "Exceeded"
         multiple = 1 - budget / 100
-        budget_caption = f"{multiple:,.1f}× allowed error rate · see Metrics & SLO"
+        budget_caption = f"5 min · {multiple:,.1f}× allowed error rate"
     cards = [
         stat("Orders API", state, "Latest Prometheus scrape", reach_tone),
         stat(
@@ -266,7 +269,7 @@ def summary_cards(snapshot):
             success_tone,
         ),
         stat(
-            "Error budget",
+            "5-minute error budget",
             budget_value,
             budget_caption,
             budget_tone,
@@ -334,9 +337,12 @@ def dashboard(snapshot, data):
     )
     state = (
         '<section class="panel overview-state"><div class="panel-head">'
-        "<h2>Service health</h2></div>"
+        "<h2>Measured health · last 5 min</h2></div>"
         + health_banner(snapshot)
         + summary_cards(snapshot)
+        + '<p class="history-note">Changing scenario does not erase failures. '
+        "The rolling budget recovers as earlier errors leave its window. "
+        "Use the current session success rate to see immediate recovery.</p>"
         + "</section>"
     )
     deck = '<div class="overview-deck">' + traffic_controls() + state + "</div>"
@@ -606,10 +612,10 @@ def lesson_screen(key, state):
     caution = ""
     browser_steps = {
         "metrics": "Start Normal traffic. Wait for the Prometheus scrape.",
-        "errors": "Stop the current session and start Incident. Find HTTP 503 in Loki.",
-        "slow": "Stop the current session, start Mixed, and find a slow HTTP 200.",
+        "errors": "Select Incident and find HTTP 503 in Loki.",
+        "slow": "Select Mixed and find a slow HTTP 200.",
         "traces": "In Request traces, select Slow orders and open a trace.",
-        "budget": "Stop the current session, start Incident and wait for SLOFastBurn.",
+        "budget": "Select Incident and wait for SLOFastBurn.",
     }
     if key in browser_steps:
         guide = (
@@ -747,6 +753,8 @@ def traffic_controls():
     data = traffic.session.snapshot()
     state = data["state"]
     active = state in {"running", "stopping"}
+    pending = data.get("pending_profile")
+    names = {"healthy": "Normal", "mixed": "Mixed", "incident": "Incident"}
     label = {
         "idle": "Not started",
         "running": "Sending real orders",
@@ -755,12 +763,13 @@ def traffic_controls():
         "finished": "Session complete",
         "failed": "Stopped unexpectedly",
     }[state]
+    if pending:
+        label = "Switching to " + names[pending]
     tone = "neutral"
-    if state == "running":
+    if state == "running" and not pending:
         tone = "good"
     elif state == "failed":
         tone = "danger"
-    disabled = " disabled" if active else ""
     stop_disabled = "" if active else " disabled"
     options = "".join(
         f'<option value="{seconds}"'
@@ -768,7 +777,7 @@ def traffic_controls():
         + f">{seconds // 60} min</option>"
         for seconds in traffic.DURATIONS
     )
-    profile = esc(data["profile"] or "none")
+    profile = names.get(data["profile"], "None")
     remaining = data["remaining_seconds"]
     seconds_left = f"{remaining // 60}:{remaining % 60:02d}"
     last = "No response yet"
@@ -776,47 +785,55 @@ def traffic_controls():
         last = (
             f"Last response: HTTP {data['last_status']} · {data['last_duration_ms']} ms"
         )
-    problem = (
-        f'<p class="traffic-error">{esc(data["error"])}</p>' if data["error"] else ""
-    )
+    problem = esc(data["error"] or "")
+    responses = data["responses"]
+    success = data["success"]
+    ratio = f"{100 * success / responses:.1f}%" if responses else "No data"
     counters = (
-        ("Responses", data["responses"]),
-        ("Successful", data["success"]),
-        ("Server errors", data["server_errors"]),
-        ("Connection errors", data["transport_errors"]),
+        ("Responses", "responses", responses),
+        ("Successful", "success", success),
+        ("Server errors", "server_errors", data["server_errors"]),
+        ("Connection errors", "transport_errors", data["transport_errors"]),
     )
     counts = "".join(
-        f"<div><span>{name}</span><strong>{count}</strong></div>"
-        for name, count in counters
+        f'<div><span>{name}</span><strong data-traffic="{key}">{count}</strong></div>'
+        for name, key, count in counters
     )
-    buttons = (
-        ("healthy", "Normal"),
-        ("mixed", "Mixed"),
-        ("incident", "Incident"),
-    )
-    controls = "".join(
-        f'<button class="button secondary" type="submit" name="mode" '
-        f'value="{mode}"{disabled}>{name}</button>'
-        for mode, name in buttons
-    )
+    controls = []
+    for mode, name in names.items():
+        selected = state == "running" and data["profile"] == mode
+        disabled = " disabled" if selected or pending or state == "stopping" else ""
+        pressed = "true" if selected else "false"
+        controls.append(
+            '<button class="button secondary" type="submit" name="mode" '
+            f'value="{mode}" aria-pressed="{pressed}"{disabled}>{name}</button>'
+        )
+    buttons = "".join(controls)
     return (
         '<section class="panel traffic-control"><div id="traffic-readout">'
-        '<div class="panel-head">'
-        "<div><h2>Traffic session</h2>"
-        "<p>Normal: successes · Mixed: slow and failed orders · "
-        "Incident: 50% errors.</p></div>"
-        f"{pill(label, tone)}</div>"
+        '<div class="panel-head"><div><h2>Current traffic session</h2>'
+        "<p>Choose a scenario to start or switch. One request at a time.</p></div>"
+        f'<span id="traffic-state" class="pill {tone}">{esc(label)}</span></div>'
+        '<div class="session-kpi"><div><span>Session request success</span>'
+        f'<strong data-traffic="ratio">{ratio}</strong></div>'
+        "<p>Actual HTTP responses since this scenario started. "
+        "Connection errors are separate; this is not the rolling SLO.</p></div>"
         f'<div class="session-counts">{counts}</div>'
-        f'<p class="session-status">Scenario: {profile} · Time left: {seconds_left}'
-        f" · {esc(last)}</p>{problem}</div>"
+        '<p class="session-status">'
+        f'Scenario: <b data-traffic="profile">{esc(profile)}</b>'
+        f' · Time left: <span data-traffic="remaining">{seconds_left}</span>'
+        f' · <span data-traffic="last">{esc(last)}</span></p>'
+        f'<p class="traffic-error" data-traffic="error">{problem}</p></div>'
         '<form method="post" action="/hub/traffic" class="traffic-form">'
         f'<input type="hidden" name="token" value="{esc(traffic.TOKEN)}">'
         f'<label>Duration <select name="seconds">{options}</select></label>'
-        f'{controls}<button class="button stop-button" type="submit" name="mode" '
+        f'{buttons}<button class="button stop-button" type="submit" name="mode" '
         f'value="stop"{stop_disabled}>Stop</button></form>'
-        '<p class="muted">Session counters are actual HTTP responses, not Prometheus '
-        "estimates. Charts update after the next scrape. Only one browser session "
-        "runs at a time; stop before switching scenarios or practicing an outage.</p>"
+        '<p id="traffic-feedback" class="muted" role="status"></p>'
+        '<p class="muted">Normal = successful orders. Mixed = slow and failed orders. '
+        "Incident = 50% failures. Switching finishes the in-flight request, "
+        "starts fresh session counters and preserves all telemetry history. "
+        "Stop before practicing a container outage.</p>"
         '<div class="start-actions">'
         f"{action('Start guided lab', 'learn')}"
         f"{action('Inspect logs', 'logs', live='1')}"
@@ -845,7 +862,7 @@ def traffic_screen():
             "<p>First inspect the rate and latency in Prometheus. Then locate "
             "an HTTP 503 in Loki, open its trace and inspect the alert. "
             "After switching to Normal, errors remain in the five-minute SLO "
-            "until that history ages out. Stop a session before switching.</p>",
+            "until that history ages out. Select another scenario to switch.</p>",
             action("Open live overview", "overview", "primary", live="1"),
         )
         + '<details class="panel"><summary>Optional terminal alternative</summary>'

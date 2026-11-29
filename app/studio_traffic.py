@@ -47,7 +47,8 @@ def order(kind):
 class TrafficSession:
     def __init__(self):
         self.lock = threading.Lock()
-        self.stop_event = threading.Event()
+        self.wake = threading.Event()
+        self.pending = None
         self.deadline = 0
         self.data = self.initial()
 
@@ -56,6 +57,7 @@ class TrafficSession:
         return {
             "state": "idle",
             "profile": None,
+            "pending_profile": None,
             "started_at": None,
             "responses": 0,
             "success": 0,
@@ -77,55 +79,83 @@ class TrafficSession:
             )
             return data
 
+    def begin(self, profile, seconds):
+        # Called with the lock held, only between requests.
+        self.deadline = time.monotonic() + seconds
+        self.data = self.initial()
+        self.data.update(
+            state="running",
+            profile=profile,
+            started_at=datetime.now(UTC).isoformat(),
+        )
+        self.pending = None
+
+    def finish(self, state, problem=None):
+        self.pending = None
+        self.data.update(state=state, pending_profile=None, error=problem)
+
     def start(self, profile, seconds):
         if profile not in PROFILES or seconds not in DURATIONS:
             raise ValueError("invalid traffic scenario")
         with self.lock:
-            if self.data["state"] in {"running", "stopping"}:
+            state = self.data["state"]
+            if state == "stopping":
                 return False
-            self.stop_event.clear()
-            self.deadline = time.monotonic() + seconds
-            self.data = self.initial()
-            self.data.update(
-                state="running",
-                profile=profile,
-                started_at=datetime.now(UTC).isoformat(),
-            )
+            if state == "running":
+                if self.pending is not None or self.data["profile"] == profile:
+                    return False
+                self.pending = (profile, seconds)
+                self.data["pending_profile"] = profile
+                self.wake.set()
+                return True
+            self.wake.clear()
+            self.begin(profile, seconds)
             try:
                 threading.Thread(
                     target=self.run,
-                    args=(profile,),
                     name="local-traffic",
                     daemon=True,
                 ).start()
             except RuntimeError:
-                self.data.update(
-                    state="failed", error="Unable to start traffic worker."
-                )
+                self.finish("failed", "Unable to start traffic worker.")
                 return False
             return True
 
     def stop(self):
         with self.lock:
             if self.data["state"] == "running":
-                self.data["state"] = "stopping"
-                self.stop_event.set()
+                self.pending = None
+                self.data.update(state="stopping", pending_profile=None)
+                self.wake.set()
 
-    def run(self, profile):
-        pattern = PROFILES[profile]
+    def run(self):
         index = 0
-        problem = None
         try:
-            while not self.stop_event.is_set() and time.monotonic() < self.deadline:
-                kind = pattern[index % len(pattern)]
+            while True:
+                with self.lock:
+                    if self.data["state"] == "stopping":
+                        self.finish("stopped")
+                        return
+                    if self.pending is not None:
+                        self.begin(*self.pending)
+                        index = 0
+                    if time.monotonic() >= self.deadline:
+                        self.finish("finished")
+                        return
+                    pattern = PROFILES[self.data["profile"]]
+                    kind = pattern[index % len(pattern)]
+                    self.wake.clear()
                 started = time.monotonic()
                 try:
                     code = order(kind)
                 except (OSError, http.client.HTTPException):
                     with self.lock:
                         self.data["transport_errors"] += 1
-                    problem = "Orders API did not respond. Check service availability."
-                    break
+                        self.finish(
+                            "failed",
+                            "Orders API did not respond. Check service availability.",
+                        )
+                    return
                 elapsed = (time.monotonic() - started) * 1000
                 with self.lock:
                     self.data["responses"] += 1
@@ -138,23 +168,15 @@ class TrafficSession:
                         self.data["server_errors"] += 1
                     else:
                         self.data["other"] += 1
-                if code != EXPECTED[kind]:
-                    problem = "Unexpected HTTP response. Traffic stopped; inspect logs."
-                    break
-                index += 1
-                remaining = max(0, self.deadline - time.monotonic())
-                self.stop_event.wait(min(DELAY, remaining))
+                    if code != EXPECTED[kind]:
+                        self.finish("failed", "Unexpected HTTP response. Inspect logs.")
+                        return
+                    index += 1
+                    remaining = max(0, self.deadline - time.monotonic())
+                self.wake.wait(min(DELAY, remaining))
         except Exception:
-            problem = "Traffic worker stopped unexpectedly."
-        finally:
             with self.lock:
-                if problem:
-                    state = "failed"
-                elif self.stop_event.is_set():
-                    state = "stopped"
-                else:
-                    state = "finished"
-                self.data.update(state=state, error=problem)
+                self.finish("failed", "Traffic worker stopped unexpectedly.")
 
 
 session = TrafficSession()
