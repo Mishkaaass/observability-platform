@@ -47,9 +47,7 @@ def test_learning_navigation():
                     page.get_by_role(
                         "link", name="Time series of measurements", exact=True
                     ).click()
-                    expect(
-                        page.get_by_role("heading", name="Correct!")
-                    ).to_be_visible()
+                    expect(page.get_by_role("heading", name="Correct!")).to_be_visible()
                     page.get_by_role("link", name="Return to all questions").click()
                     page.get_by_role("link", name="Full request bodies").click()
                     expect(
