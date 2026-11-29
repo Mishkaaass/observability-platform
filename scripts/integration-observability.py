@@ -50,6 +50,11 @@ def scalar(expr):
     return float(results[0]["value"][1]) if len(results) == 1 else None
 
 
+def learning_pass(mission):
+    data = get(18003, "/api/learn/check/" + mission)
+    return data == {"mission": mission, "state": "pass"}
+
+
 def studio_snapshot():
     return get(18003, "/api/overview")
 
@@ -142,6 +147,7 @@ def main():
         )
         poll("Alertmanager available", lambda: bool(get(19093, "/api/v2/status")))
         poll("Grafana executes a real Prometheus query", grafana_prometheus)
+        poll("Engineering Lab verifies live scrape", lambda: learning_pass("metrics"))
     elif stage == "slo-empty":
         poll("Grafana SLO dashboard provisioned", slo_dashboard)
         poll(
@@ -173,6 +179,7 @@ def main():
         )
         poll("Grafana queries actual SLO recording rule", grafana_slo)
         poll("Alertmanager received firing SLOFastBurn", slo_alert)
+        poll("Engineering Lab verifies budget", lambda: learning_pass("budget"))
         poll(
             "Studio correlates exhausted budget and active burn alert",
             lambda: (
@@ -214,9 +221,12 @@ def main():
             "Real slow request log includes measured latency",
             lambda: matching_log(start, "/lab/slow", 200, minimum_ms=300),
         )
+        poll("Engineering Lab verifies errors", lambda: learning_pass("errors"))
+        poll("Engineering Lab verifies latency", lambda: learning_pass("slow"))
     elif stage == "down":
         poll("Prometheus sees failed scrape", lambda: scalar('up{job="workload"}') == 0)
         poll("Alertmanager received firing WorkloadDown", workload_alert)
+        poll("Engineering Lab verifies outage", lambda: learning_pass("outage"))
         poll(
             "Studio identifies the outage without claiming request availability",
             lambda: (
@@ -228,6 +238,7 @@ def main():
     else:
         poll("Prometheus sees recovery", lambda: scalar('up{job="workload"}') == 1)
         poll("Alertmanager cleared WorkloadDown", lambda: not workload_alert())
+        poll("Engineering Lab verifies recovery", lambda: learning_pass("recovery"))
         poll(
             "Studio sees recovered scrape and cleared outage alert",
             lambda: (

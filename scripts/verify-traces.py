@@ -84,3 +84,9 @@ def verify_mode(mode, expected):
 if __name__ == "__main__":
     for mode, expected in (("healthy", 200), ("slow", 200), ("failure", 503)):
         verify_mode(mode, expected)
+
+    wait(
+        "Engineering Lab verifies real linked slow trace",
+        lambda: request(18003, "/api/learn/check/traces")
+        == (200, {"mission": "traces", "state": "pass"}),
+    )

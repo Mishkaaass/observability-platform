@@ -72,3 +72,11 @@ numeric metrics and known active lab alert names, not raw labels or annotations.
 No command execution, arbitrary queries, user-selected destinations or alert
 mutations. A backend error returns a partial snapshot with HTTP 503, not a
 healthy empty result. This remains a trusted local lab, not a tenant boundary.
+
+## Engineering Lab
+
+Learning routes are read-only. They render fixed commands and answer choices,
+never invoke a shell, accept a user-supplied destination or mutate containers.
+Evidence uses the existing bounded backend queries. Quiz inputs select known
+questions and choices; invalid values are rejected. No score or user identity
+is stored. A passing evidence check is a snapshot, not a signed attestation.

@@ -1,6 +1,6 @@
 # Observability Platform — Metrics, Logs, Traces and SLOs
 
-**Project 3 · Phases 1–4.** A hands-on SRE and DevSecOps lab built on the
+**Project 3 · Interactive SRE and DevSecOps lab.** A hands-on SRE and DevSecOps lab built on the
 [DevSecOps Starter Template](https://github.com/Mishkaaass/devops-starter-template).
 Measure a real FastAPI workload, inspect latency and failures, observe an alert
 when the service stops, then confirm recovery. No real cloud, external alert
@@ -10,7 +10,18 @@ receiver, Kubernetes cluster or production account is needed.
 
 [![CI/CD](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-**Status:** Phase 1 metrics/alerting passed all seven required checks and real Docker integration in [PR #5](https://github.com/Mishkaaass/observability-platform/pull/5). Phase 2 adds centralized logs and SRE Studio, subject to its own CI evidence. Phase 3 adds OpenTelemetry, Tempo and trace correlation. Phase 4 adds SLO recording rules and a separate Grafana budget dashboard. Phase 5 adds a unified read-only Studio overview. Each requires its own CI evidence. This is not a final release.
+**Status:** Metrics, logging and tracing have verified PRs [#5](https://github.com/Mishkaaass/observability-platform/pull/5), [#6](https://github.com/Mishkaaass/observability-platform/pull/6) and [#7](https://github.com/Mishkaaass/observability-platform/pull/7). SLO and Engineering Lab candidates require their own CI evidence. This is not a final release.
+
+## Start here — no observability experience needed
+
+Imagine operating a food-ordering service: customers complain that an order
+is slow or fails. You need to find the cause instead of guessing. This lab
+lets you generate real requests, measure them, detect an incident, follow a
+trace across services and verify recovery.
+
+**[Open the complete beginner and reviewer walkthrough](docs/REVIEWER_LAB.md).**
+After starting the lab, open http://127.0.0.1:18003/learn for seven guided
+missions, real evidence checks and ten interactive questions with explanations.
 
 ## Learn by doing
 
@@ -44,7 +55,11 @@ flowchart LR
 | Alertmanager | Receives and tracks Prometheus alerts locally |
 | Alloy | Reads the dedicated rotating workload file without host privileges |
 | Loki | Stores and queries real structured events by bounded stream labels |
-| SLI | Successful workload request fraction over a short teaching window |
+| OpenTelemetry | Creates spans and propagates trace context between services |
+| Tempo | Stores distributed traces so a request can be investigated end to end |
+| SRE Studio | Connects live signals and guides hands-on learning |
+| SLI / SLO | Measures successful requests against a reliability target |
+| Error budget | Allowed error fraction; alerts show rapid consumption |
 | DevSecOps | Seven inherited quality/security gates, plus monitoring integration |
 
 ## Start locally
@@ -78,6 +93,7 @@ docker compose ps
 | http://127.0.0.1:18000/ | Workload and `/health`, `/ready`, `/metrics` |
 | http://127.0.0.1:13000/d/observability-overview | Provisioned Grafana dashboard |
 | http://127.0.0.1:13000/d/observability-slo | SLO and error budget dashboard |
+| http://127.0.0.1:18003/learn | Engineering Lab: guided exercises and quiz |
 | http://127.0.0.1:18003/overview | SRE Studio live metrics, budget and active alerts |
 | http://127.0.0.1:18003/ | SRE Studio: real Loki logs and filters |
 | http://127.0.0.1:19090/targets | Prometheus workload target |
@@ -187,7 +203,7 @@ flowchart LR
 The inherited pipeline keeps the exact seven gate names (code quality, Python
 unit tests, dependency audit, secret scan, container security, browser/API
 security and isolated API attack scan). The container gate additionally scans
-all four pinned runtime monitoring images plus the exact built Grafana, workload and Studio images, validates Loki and Alloy configuration, checks Prometheus rules and Alertmanager
+all five pinned runtime monitoring images plus the exact built Grafana, workload, inventory and Studio images, validates Loki and Alloy configuration, checks Prometheus rules and Alertmanager
 config, starts a disposable stack, proves real scrape and dashboard behavior,
 checks metric ingestion and the actual log path through Alloy, Loki and SRE Studio, stops the workload, verifies a delivered alert and
 restores the workload. The image-publishing job remains opt-in and requires
@@ -200,13 +216,14 @@ After the real application checks pass on reviewed main, use
 GHCR publishing. GitHub admin access is required. Do not enable publishing
 while the project is unprotected or before the real tests pass.
 
-## Scope and next phases
+## Engineering milestones
 
-- Phase 1: metrics, dashboards, local alerts, structured stdout, outage drill.
-- Phase 2: centralized logs with Loki and Alloy (without privileged Docker socket); verify its own CI before claiming completion.
-- Phase 3: OpenTelemetry and Tempo, trace/log correlation, meaningful SLO and
-  error-budget burn rates, more service failure scenarios.
-- Phase 4: interactive reviewer journey, end-to-end evidence, stable release.
+- Metrics and alerting: real counters, histograms, dashboards, outage/recovery.
+- Centralized logging: Alloy, Loki and a read-only log viewer.
+- Distributed tracing: OpenTelemetry, Tempo and linked request events.
+- SLO: recording rules, budget dashboard and multiwindow burn alert.
+- Engineering Lab: guided live missions, knowledge checks and reviewer guide.
+- Release: stable image provenance and final security review remain required.
 
 See [security model](SECURITY.md) and [image source records](docs/IMAGE_SOURCES.md).
 MIT licensed. No production or zero-vulnerability claim.
@@ -215,6 +232,6 @@ MIT licensed. No production or zero-vulnerability claim.
 
 The full Grafana candidate failed the fixable-HIGH gate on bundled plugins including Loki and Tempo. A two-stage Dockerfile copies only the original Prometheus plugin into a pinned slim image. The final runtime image is scanned and actual datasource queries are tested. Native Grafana Loki/Tempo integration is deferred until fixed plugins are verified. SRE Studio uses real Loki events through fixed queries, with no unsigned-plugin or vulnerability exception. See [image review](docs/IMAGE_SOURCES.md) and [future examples](docs/future/README.md).
 
-## Phase 3 candidate — follow an order
+## Distributed tracing — follow an order
 
-See [tracing design](docs/TRACING_DESIGN.md). After this candidate passes CI, `python3 scripts/verify-traces.py` verifies real two-service traces and matching Loki events. The read-only Studio links each log to its trace; Grafana remains the Prometheus metrics UI.
+See [tracing design](docs/TRACING_DESIGN.md). `python3 scripts/verify-traces.py` verifies real two-service traces and matching Loki events. The read-only Studio links each log to its trace; Grafana remains the Prometheus metrics UI.

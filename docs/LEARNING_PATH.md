@@ -239,3 +239,12 @@ individual requests. The Studio queries fixed internal Prometheus and
 Alertmanager APIs and does not replace the underlying tools. No data and
 backend errors are separate states. CI must observe the real outage and
 recovery through this interface; unit fixtures only test parsing and rendering.
+
+## Engineering Lab — practice and knowledge checks
+
+Follow [the beginner and reviewer walkthrough](REVIEWER_LAB.md). The Studio
+serves seven exercises and ten multiple-choice questions at `/learn`.
+Quiz feedback is static educational content; evidence checks query actual
+Prometheus, Alertmanager, Loki and Tempo data. Commands are displayed, never
+executed by the browser or Studio. PASS, PENDING and UNKNOWN distinguish
+current evidence from missing data. No state, score or user identity is stored.
