@@ -53,6 +53,11 @@ Open **http://127.0.0.1:18003/hub** in your local browser. Start with Overview a
 request logs, request traces, guided lab, knowledge check and tool reference.
 Use Refresh to fetch current data. Charts show a 15-minute window;
 the teaching SLO uses five minutes. An idle lab can legitimately show No data.
+The latest one-minute rate and the five-minute SLO answer different
+questions. Historical graph samples can remain when current data is absent.
+A below-target SLO can coexist with zero firing alerts: alert rules have their
+own thresholds and time windows. The overview translates a negative budget
+into an exceeded state; the Metrics & SLO screen retains the raw values.
 Generate fresh requests before running a live evidence check. The following screens are optional
 native or focused views for deeper investigation:
 

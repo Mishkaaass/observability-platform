@@ -160,6 +160,7 @@ def intro(text):
 def health_banner(snapshot):
     values = snapshot["metrics"]
     active = snapshot["active_alerts"]
+    next_action = action("View alerts", "alerts")
     if values is None or values["scrape_up"] is None:
         label, tone = "Service state unknown", "warning"
         detail = "Metrics are unavailable. Refresh or inspect the Prometheus service."
@@ -169,20 +170,27 @@ def health_banner(snapshot):
     elif active is None:
         label, tone = "Orders API reachable; alert state unknown", "warning"
         detail = "Prometheus can reach the API, but Alertmanager is unavailable."
-    elif active or (
-        values["availability"] is not None and values["availability"] < 0.999
-    ):
-        label, tone = "Orders API reachable; investigate reliability", "warning"
-        detail = "Recent failures or active alerts require attention."
+    elif active:
+        label, tone = "Orders API reachable; active alerts", "warning"
+        detail = "Investigate the active alerts before assuming the service is healthy."
+    elif values["availability"] is not None and values["availability"] < 0.999:
+        label, tone = "Orders API reachable; success below target", "warning"
+        detail = (
+            "Recent requests failed. No alert is firing now; alert rules "
+            "have separate thresholds and time windows."
+        )
+        next_action = action("Inspect failed requests", "logs", view="errors")
     elif values["availability"] is None:
         label, tone = "Orders API reachable; no request evidence", "neutral"
         detail = "Generate traffic in the guided lab to measure request success."
+        next_action = action("Generate test requests", "learn", lesson="metrics")
     else:
         label, tone = "Orders API reachable; SLO met", "good"
         detail = "The observed five-minute success ratio meets the teaching target."
+        next_action = action("View metrics", "metrics")
     return (
         f'<div class="banner {tone}"><div>{pill(label, tone)}'
-        f"<p>{esc(detail)}</p></div>{action('View alerts', 'alerts')}</div>"
+        f"<p>{esc(detail)}</p></div>{next_action}</div>"
     )
 
 
@@ -207,6 +215,12 @@ def summary_cards(snapshot):
     if availability is not None and availability < 0.999:
         success_tone = "warning"
     budget_tone = "danger" if budget is not None and budget < 0 else "neutral"
+    budget_value = number(budget, "%")
+    budget_caption = "Allowed failure budget remaining"
+    if budget is not None and budget < 0:
+        budget_value = "Exceeded"
+        multiple = 1 - budget / 100
+        budget_caption = f"{multiple:,.1f}× allowed error rate · see Metrics & SLO"
     cards = [
         stat("Orders API", state, "Latest Prometheus scrape", reach_tone),
         stat(
@@ -217,8 +231,8 @@ def summary_cards(snapshot):
         ),
         stat(
             "Error budget",
-            number(budget, "%"),
-            "Remaining · below zero is exceeded",
+            budget_value,
+            budget_caption,
             budget_tone,
         ),
         stat(
@@ -243,10 +257,21 @@ def chart_cards(data, keys):
         points = data["series"][key]
         latest = points[-1][1] if points and points[-1][0] == end else None
         value = number(latest, " " + unit)
+        sample_note = "Latest sample"
+        if latest is None and points:
+            stamp, previous = points[-1]
+            observed = datetime.fromtimestamp(stamp, UTC).strftime("%H:%M:%S")
+            value = "No data now"
+            sample_note = (
+                f"Last sample: {number(previous, ' ' + unit)} at {observed} UTC"
+            )
+        elif not points:
+            sample_note = "No samples in this window"
         graph = charts.chart_svg(points, start, end, unit=unit)
         cards.append(
             f'<article class="chart-card"><div class="chart-head"><h3>{esc(title)}</h3>'
             f'<strong class="chart-value">{esc(value)}</strong></div>'
+            f'<div class="muted">{esc(sample_note)}</div>'
             f"<p>{esc(description)}</p>{graph}"
             '<details class="query"><summary>How is this measured?</summary>'
             f"<pre>{esc(expr)}</pre></details></article>"
@@ -287,7 +312,10 @@ def metric_screen(data):
         "<p>Rate tells you how busy the service is. Errors tell you if requests "
         "fail. Duration tells you how long customers wait. The SLO measures "
         "successful eligible requests (2xx and 5xx) over five minutes. "
-        "A missing value means there is no evidence, not zero.</p></div>"
+        "A missing value means there is no evidence, not zero. A historical "
+        "graph can contain samples even when the latest sample is missing. "
+        "A negative remaining budget means the permitted error rate has "
+        "already been exceeded; the raw percentage stays visible here.</p></div>"
     )
     return (
         intro("Measure traffic, failures, response time and reliability.")
