@@ -194,8 +194,8 @@ def health_banner(snapshot):
         next_action = action("Inspect failed requests", "logs", view="errors")
     elif values["availability"] is None:
         label, tone = "Orders API reachable; no request evidence", "neutral"
-        detail = "Generate traffic in the guided lab to measure request success."
-        next_action = action("Generate test requests", "learn", lesson="metrics")
+        detail = "Run a traffic session to measure real request success."
+        next_action = action("Generate test requests", "traffic")
     else:
         label, tone = "Orders API reachable; SLO met", "good"
         detail = "The observed five-minute success ratio meets the teaching target."
@@ -260,7 +260,8 @@ def summary_cards(snapshot):
 
 def chart_cards(data, keys, source="Grafana / Prometheus"):
     if data is None:
-        return empty(f"{source} unavailable", "No chart data is assumed.")
+        label = "Grafana datasource" if source == "Grafana / Prometheus" else source
+        return empty(f"{label} unavailable", "No chart data is assumed.")
     start, end = data["start"], data["end"]
     cards = []
     for key, _, unit, expr, _ in charts.PANELS:
@@ -553,10 +554,9 @@ def lesson_screen(key, state):
     caution = ""
     if key in {"outage", "recovery"}:
         caution = (
-            '<div class="hint warning"><strong>Use the same local Docker engine.</strong>'
-            "<p>Stop any traffic session first. If Docker needs authorized Linux sudo, "
-            "append <code>--linux-sudo</code>. Restore immediately after exercise 6.</p>"
-            "</div>"
+            '<div class="hint warning"><strong>Use the same local Docker engine.'
+            "</strong><p>Stop traffic first. If Docker needs authorized Linux sudo, "
+            "append <code>--linux-sudo</code>. Restore after exercise 6.</p></div>"
         )
     content = (
         f'<p class="eyebrow">EXERCISE {index + 1} OF {len(MISSIONS)} · '
@@ -686,7 +686,7 @@ def traffic_screen():
             f"<pre>{esc(command)}</pre></article>"
         )
     return (
-        intro("Start one traffic session from a second terminal, in the repository root.")
+        intro("Start one session in a second terminal, from the repository root.")
         + '<div class="hint"><strong>Real orders, not simulated charts</strong>'
         "<p>Each request visits Orders and Inventory and produces real telemetry. "
         "One sequential request, then a one-second delay. Ten minutes by default; "

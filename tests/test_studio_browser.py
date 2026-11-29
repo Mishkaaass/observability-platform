@@ -35,6 +35,7 @@ def test_learning_navigation(monkeypatch, capsys):
             "series": dict.fromkeys(studio_hub.charts.KEYS, []),
         },
     )
+    monkeypatch.setattr(studio_hub, "direct_charts", studio_hub.safe_charts)
     monkeypatch.setattr(studio, "query_loki", lambda view: [])
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.bind(("127.0.0.1", 0))
@@ -88,9 +89,21 @@ def test_learning_navigation(monkeypatch, capsys):
                         page.get_by_role("link", name="Start guided lab")
                     ).to_be_visible()
                     nav.get_by_role("link", name="Traffic lab").click()
-                    expect(page.get_by_text("Normal service", exact=True)).to_be_visible()
+                    expect(
+                        page.get_by_text("Normal service", exact=True)
+                    ).to_be_visible()
+                    nav.get_by_role("link", name="Prometheus", exact=True).click()
+                    expect(
+                        page.get_by_role("heading", name="Explore actual PromQL")
+                    ).to_be_visible()
+                    page.get_by_role("link", name="Live: off").click()
+                    expect(page.locator('meta[http-equiv="refresh"]')).to_have_count(1)
+                    page.get_by_role("link", name="Pause live").click()
+                    expect(page.locator('meta[http-equiv="refresh"]')).to_have_count(0)
                     nav.get_by_role("link", name="Grafana", exact=True).click()
-                    expect(page.get_by_role("link", name="Open RED dashboard")).to_be_visible()
+                    expect(
+                        page.get_by_role("link", name="Open RED dashboard")
+                    ).to_be_visible()
                     nav.get_by_role("link", name="Metrics & SLO").click()
                     expect(
                         page.get_by_role("heading", name="Reliability and error budget")

@@ -8,8 +8,16 @@ import time
 PATTERNS = {
     "healthy": ("healthy",),
     "mixed": (
-        "healthy", "healthy", "slow", "healthy", "failure",
-        "healthy", "healthy", "slow", "healthy", "healthy",
+        "healthy",
+        "healthy",
+        "slow",
+        "healthy",
+        "failure",
+        "healthy",
+        "healthy",
+        "slow",
+        "healthy",
+        "healthy",
     ),
     "incident": ("failure", "healthy", "failure", "slow"),
 }

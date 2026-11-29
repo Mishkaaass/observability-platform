@@ -17,8 +17,17 @@ from app.studio_learning_content import QUESTIONS
 router = APIRouter()
 View = Literal["all", "errors", "slow"]
 Tab = Literal[
-    "overview", "traffic", "prometheus", "grafana", "metrics", "alerts",
-    "logs", "traces", "learn", "quiz", "tools",
+    "overview",
+    "traffic",
+    "prometheus",
+    "grafana",
+    "metrics",
+    "alerts",
+    "logs",
+    "traces",
+    "learn",
+    "quiz",
+    "tools",
 ]
 CSS = Path(__file__).with_name("studio_hub.css").read_text(encoding="utf-8")
 
@@ -163,8 +172,9 @@ def hub(
             params.update(question=question, answer=answer)
         elif q:
             params["q"] = q
-    live_capable = current in {"overview", "prometheus", "grafana", "metrics",
-                               "alerts", "logs"}
+    live_capable = current in {
+        "overview", "prometheus", "grafana", "metrics", "alerts", "logs"
+    }
     live_on = live_capable and live == "1"
     toggle = ui.url(**params, live="0" if live_on else "1") if live_capable else ""
     refresh = ui.url(**params, live="1") if live_on else ui.url(**params)

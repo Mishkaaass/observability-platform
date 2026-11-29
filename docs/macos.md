@@ -21,3 +21,8 @@ this does not prove full Apple silicon runtime compatibility. If the engine
 cannot pull/run its architecture, use a dedicated Linux lab host rather than
 changing the digests or disabling security. `docker compose stop` preserves
 volumes.
+
+From a second terminal in the same checkout, run the continuous Traffic lab
+session described in the README. Stop it with Ctrl+C before the incident drill.
+Use the incident helper with the same trusted local Docker Desktop context;
+`--linux-sudo` is not a Docker Desktop setup instruction.

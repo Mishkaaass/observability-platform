@@ -35,8 +35,12 @@ def engine(use_sudo):
         context = run(["docker", "context", "show"], capture=True)
         host = run(
             [
-                "docker", "context", "inspect", context,
-                "--format", "{{.Endpoints.docker.Host}}",
+                "docker",
+                "context",
+                "inspect",
+                context,
+                "--format",
+                "{{.Endpoints.docker.Host}}",
             ],
             capture=True,
         )
@@ -77,7 +81,7 @@ def container(prefix):
 def verify(stage):
     run(
         [sys.executable, str(ROOT / "scripts/integration-observability.py"), stage],
-        timeout=180,
+        timeout=300,
     )
 
 
@@ -96,7 +100,7 @@ def drill(stage, prefix):
     try:
         run(prefix + ["stop", cid])
         verify("down")
-    except (Exception, KeyboardInterrupt):
+    except (OSError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt):
         print("Outage check interrupted or failed; attempting recovery.", flush=True)
         run(prefix + ["start", cid])
         raise
