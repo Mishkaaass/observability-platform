@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Read fixed localhost lab APIs and verify scrape, dashboard and alert delivery."""
+"""Verify real metrics, log ingestion, dashboard and local alert delivery."""
 
 import argparse
 import http.client
 import json
 import time
+from datetime import datetime
 from urllib.parse import urlencode
 
 
@@ -22,15 +23,19 @@ def get(port, path):
 
 def poll(label, predicate, timeout=120):
     deadline = time.monotonic() + timeout
+    last = "condition not met"
     while time.monotonic() < deadline:
         try:
             if predicate():
                 print(f"[PASS] {label}", flush=True)
                 return
-        except (OSError, RuntimeError, ValueError, KeyError, http.client.HTTPException):
-            pass
+        except RuntimeError as exc:
+            # Only our fixed-path status messages, never response bodies.
+            last = str(exc)
+        except (OSError, ValueError, KeyError, http.client.HTTPException) as exc:
+            last = type(exc).__name__
         time.sleep(2)
-    raise SystemExit(f"[FAIL] {label}: deadline reached")
+    raise SystemExit(f"[FAIL] {label}: deadline reached ({last})")
 
 
 def prom(expr):
@@ -53,9 +58,37 @@ def workload_alert():
     )
 
 
+def grafana_prometheus():
+    data = get(
+        13000,
+        "/api/datasources/proxy/uid/workload-prometheus/api/v1/query?"
+        + urlencode({"query": 'up{job="workload"}'}),
+    )
+    return (
+        data.get("status") == "success"
+        and len(data["data"]["result"]) == 1
+        and float(data["data"]["result"][0]["value"][1]) == 1
+    )
+
+
+def matching_log(start, route, status, minimum_ms=0):
+    view = "errors" if status == 503 else "slow" if minimum_ms else "all"
+    data = get(18003, "/api/logs?" + urlencode({"view": view}))
+    return any(
+        event.get("event") == "workload_request"
+        and event.get("route") == route
+        and event.get("status") == status
+        and event.get("duration_ms", -1) >= minimum_ms
+        and datetime.fromisoformat(event["timestamp"]).timestamp() * 1e9 >= start
+        for event in data["events"]
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["healthy", "metrics", "down", "recovered"])
+    parser.add_argument(
+        "stage", choices=["healthy", "metrics", "logs", "down", "recovered"]
+    )
     stage = parser.parse_args().stage
     if stage == "healthy":
         poll("Prometheus scrapes workload", lambda: scalar('up{job="workload"}') == 1)
@@ -69,6 +102,7 @@ def main():
             ),
         )
         poll("Alertmanager available", lambda: bool(get(19093, "/api/v2/status")))
+        poll("Grafana executes a real Prometheus query", grafana_prometheus)
     elif stage == "metrics":
         poll(
             "Prometheus ingested real request counter",
@@ -81,6 +115,27 @@ def main():
         poll(
             "Prometheus ingested latency histogram",
             lambda: (scalar("sum(obs_http_request_duration_seconds_count)") or 0) >= 10,
+        )
+    elif stage == "logs":
+        # Fix the query start for the entire retry window, rather than letting
+        # generated events age out while waiting for asynchronous ingestion.
+        start = time.time_ns() - 300_000_000_000
+        poll(
+            "SRE Studio ready",
+            lambda: get(18003, "/health") == {"status": "ok"},
+        )
+        poll(
+            "Real HTTP 200 log reached Loki through Alloy and SRE Studio",
+            lambda: matching_log(start, "/api/status", 200),
+            timeout=180,
+        )
+        poll(
+            "Real HTTP 503 log reached Loki",
+            lambda: matching_log(start, "/lab/fail", 503),
+        )
+        poll(
+            "Real slow request log includes measured latency",
+            lambda: matching_log(start, "/lab/slow", 200, minimum_ms=300),
         )
     elif stage == "down":
         poll("Prometheus sees failed scrape", lambda: scalar('up{job="workload"}') == 0)

@@ -1,4 +1,4 @@
-# Reviewed image references — Phase 1
+# Reviewed image references — Metrics and Logs
 
 The exact references in compose.yaml are selected by immutable registry digest.
 The original stable Prometheus v3.16.0, Alertmanager v0.35.1 and Grafana 13.2
@@ -43,3 +43,46 @@ Official configuration references:
 - https://prometheus.io/docs/alerting/latest/alertmanager/
 - https://grafana.com/docs/grafana/latest/setup-grafana/installation/docker/
 - https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/anonymous-auth/
+
+## Phase 2 candidates: logs
+
+| Component | Exact candidate image |
+| --- | --- |
+| Loki | `grafana/loki:3.7.10@sha256:b43c257ccfc925d4a50b8717cac61a3b51df8c48d01847936057e5c4075a24a7` |
+| Alloy | `grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189` |
+
+These stable release index digests were recorded from the vendor registry:
+- https://hub.docker.com/layers/grafana/loki/3.7.10/images/sha256-a2a64cb6d64855d13a4578581de191bebce9e6722fdddaa22f0904e698d3697b
+- https://hub.docker.com/layers/grafana/alloy/v1.22.0/images/sha256-f520f92be9ec37af83df426692d578411f039b0663e0456812c8f39015af8f8f
+
+Their upstream go.mod files contain the fixed x/net version v0.62.0.
+That alone does not prove the images are safe: the five monitoring images
+must pass the actual Trivy gate before the phase is merged. Alloy's upstream
+Docker image supports a non-root user but the upstream Dockerfile calls this
+mode experimental; this lab explicitly tests it without host privileges.
+No production or ARM64 runtime verification is claimed.
+
+## Phase 2 Grafana plugin correction
+
+Run [46249368997](https://github.com/Mishkaaass/observability-platform/actions/runs/46249368997)
+proved 30 actual workload records and successful Alloy-to-Loki delivery, but
+Grafana returned HTTP 404 from its datasource proxy. The previously selected
+slim image omits bundled plugins, per the [official Docker documentation](https://grafana.com/docs/grafana/latest/setup-grafana/configure-docker/#slim-images).
+Dashboard provisioning alone did not prove datasource query execution.
+
+New candidate: `grafana/grafana:13.3@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101` (full bundled-plugin image;
+[registry evidence](https://hub.docker.com/layers/grafana/grafana/13.3/images/sha256-1b8b4d34bde1e7c95dd639523a0dab6481f4d4e4b9727022c66f28cf3c708060)).
+CI must scan this exact candidate before executing it. No runtime plugin downloads,
+unsigned plugins, exceptions to the vulnerability policy, or admin enablement.
+The healthy-stage verifier also now requires a real Prometheus query through
+Grafana, not merely the presence of a dashboard. Candidate status remains
+unverified until all checks succeed.
+
+
+## Curated Grafana candidate — Phase 2
+
+The full image failed CI run [46250841881](https://github.com/Mishkaaass/observability-platform/actions/runs/46250841881). Trivy identified fixable HIGH findings in multiple bundled plugins, including Loki and Tempo. The Prometheus plugin had zero blocking findings. The full image was not started. The official Loki v13.2.5 plugin still declares x/net v0.60.0. No vulnerability exception is added.
+
+New build uses pinned 13.3-family images and copies only the original vendor Prometheus plugin directory, including its manifest. Slim base: `grafana/grafana:13.3-slim@sha256:d8e504e5126ca243ffa6a38dc12c26d90c01f2b77ce05e3a7c99e28dcb6b2362`.
+[Vendor registry](https://hub.docker.com/layers/grafana/grafana/13.3-slim/images/sha256-6d1a22df341862589a70b247e1762db3f63148d060247b13aca7af0ec991feaa).
+The entire resulting runtime must pass Trivy before execution, then prove real Prometheus datasource queries. Native Grafana Loki/Tempo provisioning is deferred. SRE Studio directly queries Loki using fixed LogQL and sanitized event fields.
