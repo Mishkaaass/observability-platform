@@ -44,12 +44,16 @@ python3 scripts/integration-observability.py healthy
 ```
 
 In Windows PowerShell use `py -3` instead of `python3` in all examples.
+If Linux reports Docker socket permission denied, see [Linux setup](linux.md)
+before running any traffic generators; failed startup is not a telemetry bug.
 Wait for the verifier to print PASS; it polls real local APIs with bounded
 deadlines. A started container is not the same thing as a ready application.
 
 Open **http://127.0.0.1:18003/hub** in your local browser. All missions,
 questions, filtered logs, trace details, charts and alerts are in this workspace.
-Use Refresh snapshot to fetch current data. The following screens are optional
+Use Refresh snapshot to fetch current data. Charts show a 15-minute window;
+the teaching SLO uses five minutes. An idle lab can legitimately show No data.
+Generate fresh requests before running a live evidence check. The following screens are optional
 native or focused views for deeper investigation:
 
 | Screen | Address | What it answers |
@@ -81,7 +85,7 @@ check confirms current state; the full integration drill tests the transition.
 2. Generate 503 responses. Find the matching route and timestamp in Loki.
 3. Generate slow responses. Identify the measured latency, not merely the
    synthetic delay configured in source.
-4. Run `python3 scripts/verify-traces.py`. Open the trace link and identify
+4. Run `python3 scripts/verify-traces.py`. Refresh the Control Center, open the trace link and identify
    the four parent/child spans across orders and inventory. Which operation
    caused the slow request?
 5. Run the budget exercise. In Grafana compare availability, burn rate and
@@ -90,6 +94,12 @@ check confirms current state; the full integration drill tests the transition.
    and firing WorkloadDown. Do not leave the service stopped.
 7. Restore starter and verify recovery. The rolling error budget can remain
    exhausted after the scrape recovers.
+
+For a combined console check, generate fresh healthy, slow and failing traffic,
+run `python3 scripts/integration-observability.py slo-burn`, then
+`python3 scripts/verify-traces.py` and `python3 scripts/verify-hub.py`.
+The latter requires fresh error metrics, a slow order trace and a firing burn
+alert. It is not an idle health check.
 
 Detailed commands are shown in the Lab and [learning path](LEARNING_PATH.md).
 Use the [SLO design](SLO_DESIGN.md) and [tracing design](TRACING_DESIGN.md)

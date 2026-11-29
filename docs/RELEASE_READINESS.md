@@ -12,7 +12,9 @@ have been independently verified. No vulnerability exception was introduced.
 | Centralized logging | [Run 46251451379](https://github.com/Mishkaaass/observability-platform/actions/runs/46251451379) |
 | Distributed tracing | [Run 46252313899](https://github.com/Mishkaaass/observability-platform/actions/runs/46252313899) |
 | SLO and budget | [Run 46252501808](https://github.com/Mishkaaass/observability-platform/actions/runs/46252501808) |
-| Engineering Lab integration | [Run 46252964350](https://github.com/Mishkaaass/observability-platform/actions/runs/46252964350) — integration passed; formatting failed |
+| Engineering Lab | [Run 46253872172](https://github.com/Mishkaaass/observability-platform/actions/runs/46253872172) — seven gates passed |
+| Final hardening and dependency consolidation | [Main run 46254949740](https://github.com/Mishkaaass/observability-platform/actions/runs/46254949740) — seven gates passed |
+| Unified Control Center | [Main run 46258040488](https://github.com/Mishkaaass/observability-platform/actions/runs/46258040488) — seven gates passed |
 
 Each link refers to a particular revision, not proof of every later commit.
 The candidate must pass all seven gates on its own revision. A real browser
@@ -60,19 +62,53 @@ Native Grafana Loki/Tempo plugins remain excluded after blocking findings.
 Loki and Tempo themselves are real running stores, accessed via Studio.
 Do not add a vulnerability waiver or disable any test to restore a plugin.
 
+## Local acceptance — 2026-11-29
+
+The owner supplied terminal output from a fresh Linux checkout, followed by
+an in-place Studio-only update. This is reported local evidence, not a
+separately witnessed audit or a screenshot of the browser.
+
+| Verification | Result | Revision |
+| --- | --- | --- |
+| Nine services built and started; five initial health checks | PASS | `8a747997` |
+| 30 healthy, 30 slow and 30 failing HTTP requests; metrics, logs and SLO | PASS | `8a747997` |
+| Three real orders, four linked spans each and matching Loki events | PASS | `8a747997` |
+| Controlled service stop, four incident checks, restart and four recovery checks | PASS | `8a747997` |
+| Compose safety contract, Studio-only rebuild, fresh traffic, SLO and tracing | PASS | `11d1ebe` Studio on existing lab |
+| Real Grafana range data and unified log-to-trace/learning view | PASS | `11d1ebe` Studio on existing lab |
+
+See [PR #11](https://github.com/Mishkaaass/observability-platform/pull/11) and
+[its main CI run](https://github.com/Mishkaaass/observability-platform/actions/runs/46258040488).
+The CI run builds the complete stack from the merged source. The local update
+preserved the existing monitoring volumes and did not rebuild every service.
+The owner recovered the workload and left the lab running; safe shutdown and
+manual visual walkthrough are still reviewer actions, not claimed evidence.
+
+## Repository and supply-chain acceptance
+
+At the functional acceptance revision `11d1ebe`, main was protected and no PRs
+were open. The active ruleset required all seven GitHub Actions checks, PRs,
+up-to-date branches, no deletion or force-push, and no bypass actors. It does
+not require an independent reviewer approval (solo portfolio). Optional CD was
+skipped; no GHCR publication is claimed.
+
+The hardening review [PR #10](https://github.com/Mishkaaass/observability-platform/pull/10)
+recorded 53 HIGH package findings without available fixes in the Python base
+scan, and no CRITICAL findings in that scan. This is residual risk, not a claim
+that the findings are non-exploitable or that every image is vulnerability-free.
+The gate blocks CRITICAL and fixable HIGH findings and reports unfixed HIGH.
+
 ## Remaining release gates
 
-- All seven CI checks on the final exact commit, with real live evidence.
-- Review the resolved image references and any reported unfixed HIGH findings.
-- Replace the temporary development snapshots with verified stable images
-  before declaring the planned stable baseline.
-- Independently verify repository protection and current-main CI.
-- Review open Dependabot updates; merge only tested compatible changes.
-- Walk through the reviewer guide on a clean local checkout and stop safely.
-  Linux/amd64 is the CI reference; Windows and macOS guides do not certify
-  those platforms.
-- Explicitly decide on optional GHCR publication; never publish a stable
-  release automatically from a learning or diagnostic run.
+- Replace the three temporary development snapshots with verified stable
+  images before declaring the planned stable baseline. Resolve exact digests
+  and repeat all scans and live integration; never waive findings.
+- Review current scanner reports and re-evaluate unfixed HIGH findings on any
+  image change. No production authentication or security certification claim.
+- Independently verify Windows and macOS/Apple silicon runtime behavior before
+  representing those platforms as tested. Linux is the verified reference.
+- Optional GHCR publication has not been enabled or verified. Do not publish a
+  stable release automatically from a learning or diagnostic run.
 
 Residual risks include trusted local viewers without production auth,
 best-effort telemetry, single-node storage, retention not being a hard disk
@@ -85,5 +121,7 @@ patches were reviewed and applied together on the hardening candidate: pinned
 Buildx action 4.4.1, build-push action 7.4.0, pytest 9.2.0 and Uvicorn 0.54.0.
 The newer build-push action includes a workflow-command injection mitigation.
 The old successful CI does not prove the combined updates or optional CD.
-The combined candidate must pass its own seven gates; the old PRs must not be
-merged blindly or closed as superseded until this candidate is merged.
+The combined candidate passed all seven gates in [PR #10](https://github.com/Mishkaaass/observability-platform/pull/10).
+The exact versions and action SHAs were verified in merged main `8a747997`.
+PRs #1–#4 were then closed as superseded, not individually merged. The optional
+CD job remained skipped.

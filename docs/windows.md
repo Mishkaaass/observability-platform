@@ -18,7 +18,7 @@ py -3 scripts/generate_traffic.py healthy --count 30
 ```
 
 If using Ubuntu WSL 2 instead, run the Linux commands with `python3`. Open
-http://127.0.0.1:13000/d/observability-overview in the Windows browser. The
+http://127.0.0.1:18003/hub in the Windows browser. The
 [README](../README.md) describes the outage drill. Use `docker compose stop`
 to preserve the stack. No native Windows containers or public forwarding are
 required. Full Windows runtime is pending independent verification.
