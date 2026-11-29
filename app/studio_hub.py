@@ -16,7 +16,9 @@ from app.studio_learning_content import QUESTIONS
 
 router = APIRouter()
 View = Literal["all", "errors", "slow"]
-Tab = Literal["overview", "metrics", "alerts", "logs", "traces", "learn", "quiz", "tools"]
+Tab = Literal[
+    "overview", "metrics", "alerts", "logs", "traces", "learn", "quiz", "tools"
+]
 CSS = Path(__file__).with_name("studio_hub.css").read_text(encoding="utf-8")
 
 
@@ -91,7 +93,8 @@ def screen(tab, view, trace_id, lesson, mission, question, answer, q):
     if tab == "traces":
         data, notice, partial = read_trace(trace_id)
         events = read_logs("slow")
-        return ui.trace_screen(data, trace_id, notice, events), partial or events is None
+        content = ui.trace_screen(data, trace_id, notice, events)
+        return content, partial or events is None
     if tab == "learn":
         state = learning.result(mission)["state"] if mission else None
         content = ui.lesson_screen(mission or lesson or "metrics", state)

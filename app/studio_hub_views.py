@@ -267,7 +267,7 @@ def chart_cards(data, keys):
 
 def dashboard(snapshot, data):
     lead = intro(
-        "Start here to see whether the order service is working and what needs attention."
+        "See whether the order service is working and what needs attention."
     )
     start = (
         '<div class="start-card"><div><h2>New to observability?</h2>'
@@ -447,7 +447,7 @@ def trace_screen(data, trace_id, notice, events):
         detail = waterfall(data, trace_id)
     return (
         intro(
-            "Follow one order through the Orders and Inventory services using its trace ID."
+            "Follow one order across Orders and Inventory using its trace ID."
         )
         + panel("Request timeline", detail, action("All request logs", "logs"))
         + panel("Recent slow requests", event_table(events, 20))
@@ -478,7 +478,7 @@ def lesson_screen(key, state):
         tone = {"pass": "good", "pending": "warning", "unknown": "warning"}[state]
         meaning = {
             "pass": "Current telemetry supports this exercise.",
-            "pending": "Condition not observed yet. Generate traffic or wait for a scrape.",
+            "pending": "Not observed yet. Generate traffic or wait for a scrape.",
             "unknown": "An evidence source is unavailable. No success is assumed.",
         }[state]
         badge = pill("Evidence: " + state.upper(), tone)
@@ -539,9 +539,9 @@ def quiz_screen(question, answer):
     options = []
     for index, choice in enumerate(choices, 1):
         selected = ' aria-current="true"' if answer == index else ""
+        href = url(tab="quiz", question=question, answer=index)
         options.append(
-            f'<a class="choice" href="{url(tab="quiz", question=question, answer=index)}"'
-            f"{selected}>"
+            f'<a class="choice" href="{href}"{selected}>'
             f'<span class="step-number">{chr(64 + index)}</span>{esc(choice)}</a>'
         )
     feedback = ""
@@ -565,7 +565,7 @@ def quiz_screen(question, answer):
     )
     return (
         intro(
-            "Check your understanding. Each answer explains the reason; no score is stored."
+            "Each answer explains the reason. No score is stored."
         )
         + '<section class="panel quiz"><p class="eyebrow">'
         + f"QUESTION {question} OF {len(QUESTIONS)}</p>"

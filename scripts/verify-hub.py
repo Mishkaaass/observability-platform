@@ -38,7 +38,9 @@ def verify():
                     "metrics": get("/hub?tab=metrics", as_json=False),
                     "alerts": get("/hub?tab=alerts", as_json=False),
                     "logs": get("/hub?tab=logs&view=slow", as_json=False),
-                    "traces": get("/hub?tab=traces&trace_id=" + trace_id, as_json=False),
+                    "traces": get(
+                        "/hub?tab=traces&trace_id=" + trace_id, as_json=False
+                    ),
                     "learn": get("/hub?tab=learn&mission=traces", as_json=False),
                     "quiz": get("/hub?tab=quiz&question=1&answer=1", as_json=False),
                 }
