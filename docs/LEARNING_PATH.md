@@ -141,7 +141,7 @@ flowchart LR
     A[FastAPI sanitized events] --> V[Dedicated rotating file]
     V -->|read-only| C[Alloy collector]
     C -->|internal HTTP| L[Loki]
-    G[Grafana] -->|LogQL| L
+    S[SRE Studio] -->|fixed LogQL| L
 ```
 
 Alloy transports events; Loki stores and queries them. Loki indexes a small
@@ -180,7 +180,7 @@ rotation. This verifies the data path, not lossless delivery under overload.
 dashboard provisioning but timed out querying events. That is not proof that
 the file, collector or store is functioning. Diagnose the path in order:
 application file -> collector read permission -> internal Loki readiness and
-query -> Grafana datasource proxy. CI now captures bounded synthetic-stack
+query -> read-only Studio query (Grafana metrics are checked separately). CI now captures bounded synthetic-stack
 diagnostics on failure before deleting its disposable project. Retry queries
 keep a fixed start time so events do not disappear during the retry window.
 The next run proved that 30 app events were written and a real 503 was
@@ -221,3 +221,11 @@ The local SRE Studio at http://127.0.0.1:18003/ queries the real Loki API with t
 ## Phase 3 candidate — correlate a request
 
 A Trace ID follows one order across Orders and Inventory. OpenTelemetry creates real spans, Alloy forwards them to Tempo, and Studio joins the trace to the same generated ID in Loki. Run the tracing verifier after the full candidate passes CI, then compare healthy, slow and failed requests in Studio. See [tracing design](TRACING_DESIGN.md).
+
+## Phase 4 — SLOs and error budgets
+
+Prometheus recording rules calculate request availability and budget from actual
+completed requests. Grafana renders a separate dashboard; Alertmanager tracks
+multiwindow fast burn. See [SLO design and drill](SLO_DESIGN.md) for the policy,
+commands, no-data semantics and CI verification. A short lab window is not a
+monthly production SLA.

@@ -50,6 +50,31 @@ def scalar(expr):
     return float(results[0]["value"][1]) if len(results) == 1 else None
 
 
+def slo_alert():
+    return any(
+        alert["labels"].get("alertname") == "SLOFastBurn"
+        and alert["status"]["state"] == "active"
+        for alert in get(19093, "/api/v2/alerts")
+    )
+
+
+def slo_dashboard():
+    dashboard = get(13000, "/api/dashboards/uid/observability-slo")["dashboard"]
+    return dashboard["uid"] == "observability-slo"
+
+
+def grafana_slo():
+    data = get(
+        13000,
+        "/api/datasources/proxy/uid/workload-prometheus/api/v1/query?"
+        + urlencode({"query": "lab:slo_availability:5m"}),
+    )
+    if data.get("status") != "success":
+        return False
+    values = data["data"]["result"]
+    return len(values) == 1 and 0 <= float(values[0]["value"][1]) < 1
+
+
 def workload_alert():
     return any(
         alert["labels"].get("alertname") == "WorkloadDown"
@@ -87,7 +112,17 @@ def matching_log(start, route, status, minimum_ms=0):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "stage", choices=["healthy", "metrics", "logs", "down", "recovered"]
+        "stage",
+        choices=[
+            "healthy",
+            "metrics",
+            "logs",
+            "down",
+            "recovered",
+            "slo-empty",
+            "slo-healthy",
+            "slo-burn",
+        ],
     )
     stage = parser.parse_args().stage
     if stage == "healthy":
@@ -103,6 +138,26 @@ def main():
         )
         poll("Alertmanager available", lambda: bool(get(19093, "/api/v2/status")))
         poll("Grafana executes a real Prometheus query", grafana_prometheus)
+    elif stage == "slo-empty":
+        poll("Grafana SLO dashboard provisioned", slo_dashboard)
+        poll(
+            "No SLI evidence before workload traffic",
+            lambda: not prom("lab:slo_availability:5m"),
+        )
+    elif stage == "slo-healthy":
+        poll(
+            "Healthy traffic has 100% availability and unused budget",
+            lambda: scalar("lab:slo_availability:5m") == 1
+            and scalar("lab:slo_budget_remaining_percent:5m") == 100,
+        )
+    elif stage == "slo-burn":
+        poll(
+            "Real failure traffic exceeds the error budget",
+            lambda: (scalar("lab:slo_burn_rate:5m") or 0) > 10
+            and (scalar("lab:slo_budget_remaining_percent:5m") or 0) < 0,
+        )
+        poll("Grafana queries actual SLO recording rule", grafana_slo)
+        poll("Alertmanager received firing SLOFastBurn", slo_alert)
     elif stage == "metrics":
         poll(
             "Prometheus ingested real request counter",

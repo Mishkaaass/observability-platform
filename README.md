@@ -1,6 +1,6 @@
-# Observability Platform — Metrics, Alerting and Logs
+# Observability Platform — Metrics, Logs, Traces and SLOs
 
-**Project 3 · Phases 1–2.** A hands-on SRE and DevSecOps lab built on the
+**Project 3 · Phases 1–4.** A hands-on SRE and DevSecOps lab built on the
 [DevSecOps Starter Template](https://github.com/Mishkaaass/devops-starter-template).
 Measure a real FastAPI workload, inspect latency and failures, observe an alert
 when the service stops, then confirm recovery. No real cloud, external alert
@@ -10,7 +10,7 @@ receiver, Kubernetes cluster or production account is needed.
 
 [![CI/CD](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-**Status:** Phase 1 metrics/alerting passed all seven required checks and real Docker integration in [PR #5](https://github.com/Mishkaaass/observability-platform/pull/5). Phase 2 adds centralized logs and SRE Studio, subject to its own CI evidence. Phase 3 candidate adds OpenTelemetry, Tempo and trace correlation. This is not a final release.
+**Status:** Phase 1 metrics/alerting passed all seven required checks and real Docker integration in [PR #5](https://github.com/Mishkaaass/observability-platform/pull/5). Phase 2 adds centralized logs and SRE Studio, subject to its own CI evidence. Phase 3 adds OpenTelemetry, Tempo and trace correlation. Phase 4 adds SLO recording rules and a separate Grafana budget dashboard; both require their own CI evidence. This is not a final release.
 
 ## Learn by doing
 
@@ -77,6 +77,7 @@ docker compose ps
 | --- | --- |
 | http://127.0.0.1:18000/ | Workload and `/health`, `/ready`, `/metrics` |
 | http://127.0.0.1:13000/d/observability-overview | Provisioned Grafana dashboard |
+| http://127.0.0.1:13000/d/observability-slo | SLO and error budget dashboard |
 | http://127.0.0.1:18003/ | SRE Studio: real Loki logs and filters |
 | http://127.0.0.1:19090/targets | Prometheus workload target |
 | http://127.0.0.1:19093/ | Alertmanager firing alerts |
@@ -116,6 +117,11 @@ histogram_quantile(0.95, sum by (le) (rate(obs_http_request_duration_seconds_buc
 A high error rate can trigger `HighErrorRate` when the threshold and hold time
 are met. No traffic means no request availability evidence. `up=1` means the
 scrape works, not that every request is successful.
+
+## SLO drill — reliability budget
+
+See [SLO design and live drill](docs/SLO_DESIGN.md) for the 99.9% lab objective,
+rolling-window semantics, multiwindow burn alert, and real integration checks.
 
 ## Drill 2 — detect and recover from a real service outage
 

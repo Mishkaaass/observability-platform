@@ -2,7 +2,7 @@
   "uid": "observability-overview",
   "title": "Observability Lab - RED and SLI",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "refresh": "5s",
   "time": {
@@ -149,7 +149,7 @@
     {
       "id": 5,
       "title": "Request success SLI",
-      "description": "2xx / all measured workload requests over 5 minutes; no data when there is no traffic. Teaching window only.",
+      "description": "2xx / (2xx + 5xx) over 5 minutes; 4xx excluded, no traffic or failed scrape means no SLI evidence.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -171,7 +171,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum(rate(obs_http_requests_total{status=\"2xx\"}[5m])) / sum(rate(obs_http_requests_total[5m]))",
+          "expr": "100 * lab:slo_availability:5m",
           "datasource": {
             "type": "prometheus",
             "uid": "workload-prometheus"
