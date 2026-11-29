@@ -10,7 +10,7 @@ receiver, Kubernetes cluster or production account is needed.
 
 [![CI/CD](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-**Status:** Metrics, logging and tracing have verified PRs [#5](https://github.com/Mishkaaass/observability-platform/pull/5), [#6](https://github.com/Mishkaaass/observability-platform/pull/6) and [#7](https://github.com/Mishkaaass/observability-platform/pull/7). SLO passed all seven gates in [PR #8](https://github.com/Mishkaaass/observability-platform/pull/8). Engineering Lab and final hardening passed all seven gates in [PR #9](https://github.com/Mishkaaass/observability-platform/pull/9) and [PR #10](https://github.com/Mishkaaass/observability-platform/pull/10). The unified console requires its own CI evidence. This is not a final release.
+**Status:** Feature-complete local educational lab. The unified Control Center passed all seven CI gates in [PR #11](https://github.com/Mishkaaass/observability-platform/pull/11) and on [merged main `11d1ebe`](https://github.com/Mishkaaass/observability-platform/actions/runs/46258040488). The owner also verified the complete local incident/recovery drill and unified console. Stable-image migration remains open; no production-ready or stable-release claim.
 
 See the [release readiness review](docs/RELEASE_READINESS.md) for verified revisions, remaining security gates and the stable-image blocker.
 
@@ -25,7 +25,8 @@ trace across services and verify recovery.
 **One entry point: http://127.0.0.1:18003/hub** after startup.
 The Control Center combines real Grafana/Prometheus charts, current SLO values,
 active Alertmanager alerts, Loki log filters, Tempo trace details, seven
-missions and ten interactive questions. The browser never executes commands.
+missions and ten interactive questions. The browser never executes commands. Refresh the page to retrieve current telemetry;
+no traffic in the rolling window is not evidence of health.
 Native Grafana and Prometheus interfaces are optional deeper exploration.
 
 ## Learn by doing
@@ -48,11 +49,11 @@ flowchart LR
   C -->|spans| T[Tempo]
   P -->|alert rules| AM[Alertmanager]
   G[Grafana RED and SLO] -->|PromQL| P
-  S[SRE Studio and Engineering Lab] -->|fixed queries| P
+  S[Unified Control Center and Engineering Lab] -->|fixed queries| P
+  S -->|fixed range queries| G
   S -->|active alerts| AM
   S -->|fixed LogQL| L
   S -->|trace ID| T
-  U --> G
   U --> S
 ```
 
@@ -118,7 +119,7 @@ password or change security settings just to make a test pass.
 
 ## Drill 1 — learn real measurements
 
-Run one command at a time and watch Grafana after each scrape:
+Run one command at a time and refresh the Control Center after each scrape:
 
 ```bash
 python3 scripts/generate_traffic.py healthy --count 30
@@ -188,7 +189,7 @@ python3 scripts/generate_traffic.py slow --count 6
 python3 scripts/integration-observability.py logs
 ```
 
-Open http://127.0.0.1:18003/ and compare the request records with Grafana RED metrics. Select All requests, HTTP 503 or Slow requests. These fixed LogQL queries execute on the server:
+Open http://127.0.0.1:18003/hub and compare the request records with the real Grafana datasource charts. Select All requests, HTTP 503 or Slow requests. These fixed LogQL queries execute on the server:
 
 ```logql
 {service="workload"} | json
@@ -233,7 +234,9 @@ while the project is unprotected or before the real tests pass.
 - Distributed tracing: OpenTelemetry, Tempo and linked request events.
 - SLO: recording rules, budget dashboard and multiwindow burn alert.
 - Engineering Lab: guided live missions, knowledge checks and reviewer guide.
-- Release: stable image provenance and final security review remain required.
+- Unified console: real range charts, log-to-trace waterfall, alerts, learning and quiz in one workspace.
+- Acceptance: [CI and local verification evidence](docs/RELEASE_READINESS.md).
+- Stable release: patched upstream stable image migration remains required.
 
 See [security model](SECURITY.md) and [image source records](docs/IMAGE_SOURCES.md).
 MIT licensed. No production or zero-vulnerability claim.
@@ -244,4 +247,4 @@ The full Grafana candidate failed the fixable-HIGH gate on bundled plugins inclu
 
 ## Distributed tracing — follow an order
 
-See [tracing design](docs/TRACING_DESIGN.md). `python3 scripts/verify-traces.py` verifies real two-service traces and matching Loki events. The read-only Studio links each log to its trace; Grafana remains the Prometheus metrics UI.
+See [tracing design](docs/TRACING_DESIGN.md). `python3 scripts/verify-traces.py` verifies real two-service traces and matching Loki events. The read-only Control Center opens trace details from the matching log and renders real Grafana datasource charts. Native tool UIs are optional.
