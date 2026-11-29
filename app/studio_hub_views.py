@@ -37,8 +37,14 @@ ICONS = {
 PANEL_COPY = {
     "rate": ("Traffic", "How many requests per second reach the API?"),
     "errors": ("Server errors", "What share of requests fail on the server?"),
-    "latency": ("Response time (p95)", "About 95% of requests finish within this time."),
-    "availability": ("Successful requests", "Are eligible requests meeting the 99.9% goal?"),
+    "latency": (
+        "Response time (p95)",
+        "About 95% of requests finish within this time.",
+    ),
+    "availability": (
+        "Successful requests",
+        "Are eligible requests meeting the 99.9% goal?",
+    ),
     "budget": ("Error budget left", "How much of the allowed failure rate remains?"),
     "burn": ("Budget consumption", "How fast is the allowed failure rate being used?"),
 }
@@ -126,7 +132,7 @@ def layout(current, content, refresh, now, partial):
             f"<span>{esc(label)}</span></a>"
         )
     navigation = "".join(links)
-    title = dict((key, label) for key, label, _ in NAV)[current]
+    title = {key: label for key, label, _ in NAV}[current]
     status = pill("Partial evidence", "warning") if partial else pill("Local lab")
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
@@ -200,11 +206,31 @@ def summary_cards(snapshot):
     budget = m.get("budget_remaining_percent")
     count = "Unknown" if active is None else str(len(active))
     state = {0: "Down", 1: "Reachable", None: "Unknown"}[up]
+    reach_tone = {0: "danger", 1: "good", None: "neutral"}[up]
+    success_tone = "neutral"
+    if availability is not None and availability < 0.999:
+        success_tone = "warning"
+    budget_tone = "danger" if budget is not None and budget < 0 else "neutral"
     cards = [
-        stat("Orders API", state, "Latest Prometheus scrape", {0: "danger", 1: "good", None: "neutral"}[up]),
-        stat("Request success", number(availability, "%", 100), "Last 5 min · goal 99.9%", "warning" if availability is not None and availability < 0.999 else "neutral"),
-        stat("Error budget", number(budget, "%"), "Remaining · below zero is exceeded", "danger" if budget is not None and budget < 0 else "neutral"),
-        stat("Active alerts", count, "Received by Alertmanager", "warning" if active else "neutral"),
+        stat("Orders API", state, "Latest Prometheus scrape", reach_tone),
+        stat(
+            "Request success",
+            number(availability, "%", 100),
+            "Last 5 min · goal 99.9%",
+            success_tone,
+        ),
+        stat(
+            "Error budget",
+            number(budget, "%"),
+            "Remaining · below zero is exceeded",
+            budget_tone,
+        ),
+        stat(
+            "Active alerts",
+            count,
+            "Received by Alertmanager",
+            "warning" if active else "neutral",
+        ),
     ]
     return '<div class="stats">' + "".join(cards) + "</div>"
 
@@ -240,7 +266,9 @@ def chart_cards(data, keys):
 
 
 def dashboard(snapshot, data):
-    lead = intro("Start here to see whether the order service is working and what needs attention.")
+    lead = intro(
+        "Start here to see whether the order service is working and what needs attention."
+    )
     start = (
         '<div class="start-card"><div><h2>New to observability?</h2>'
         "<p>Follow a real order, create a failure, find its cause and verify recovery. "
@@ -277,9 +305,13 @@ def metric_screen(data):
 
 def alert_cards(active):
     if active is None:
-        return empty("Alertmanager unavailable", "Alert state is unknown. Refresh to retry.")
+        return empty(
+            "Alertmanager unavailable", "Alert state is unknown. Refresh to retry."
+        )
     if not active:
-        return empty("No active lab alerts", "This does not prove every request succeeds.")
+        return empty(
+            "No active lab alerts", "This does not prove every request succeeds."
+        )
     cards = []
     for name in active:
         title, detail, next_step, tab = ALERT_COPY[name]
@@ -305,7 +337,7 @@ def alert_screen(active):
     )
 
 
-def event_table(events, view, limit=200):
+def event_table(events, limit=200):
     if events is None:
         return empty("Loki unavailable", "Log evidence is unknown. Refresh to retry.")
     if not events:
@@ -327,7 +359,8 @@ def event_table(events, view, limit=200):
         if trace_id:
             trace_link = (
                 f'<a title="{esc(trace_id)}" '
-                f'href="{url(tab="traces", trace_id=trace_id)}">Inspect trace {icon("arrow")}</a>'
+                f'href="{url(tab="traces", trace_id=trace_id)}">'
+                f'Inspect trace {icon("arrow")}</a>'
             )
         rows.append(
             f"<tr><td>{time}</td><td><code>{route}</code></td>"
@@ -335,7 +368,8 @@ def event_table(events, view, limit=200):
             f"<td>{trace_link}</td></tr>"
         )
     return (
-        f'<p class="muted">{min(limit, len(events))} of {len(events)} matching events · last 15 min</p>'
+        f'<p class="muted">{min(limit, len(events))} of {len(events)} '
+        "matching events · last 15 min</p>"
         '<div class="table-scroll"><table><thead><tr><th>Time (UTC)</th>'
         "<th>Endpoint</th><th>Status</th><th>Duration</th><th>Investigation</th>"
         "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>"
@@ -350,11 +384,16 @@ def log_screen(events, view):
         ("slow", "Slow (>300 ms)"),
     ):
         selected = ' aria-current="page"' if key == view else ""
-        filters.append(f'<a href="{url(tab="logs", view=key)}"{selected}>{esc(label)}</a>')
-    controls = '<nav class="tabs" aria-label="Log filters">' + "".join(filters) + "</nav>"
+        href = url(tab="logs", view=key)
+        filters.append(f'<a href="{href}"{selected}>{esc(label)}</a>')
+    links = "".join(filters)
+    controls = f'<nav class="tabs" aria-label="Log filters">{links}</nav>'
     return (
-        intro("Inspect individual requests recorded by Alloy and Loki. Open a trace to see where time was spent.")
-        + panel("Recent requests", controls + event_table(events, view))
+        intro(
+            "Inspect individual requests recorded by Alloy and Loki. "
+            "Open a trace to see where time was spent."
+        )
+        + panel("Recent requests", controls + event_table(events))
         + '<div class="hint"><strong>HTTP status</strong><p>200 means the request '
         "succeeded. 503 means the server could not complete it. A successful "
         "request can still be slow.</p></div>"
@@ -403,11 +442,15 @@ def waterfall(data, trace_id):
 
 
 def trace_screen(data, trace_id, notice, events):
-    detail = waterfall(data, trace_id) if data is not None else empty("Select a trace", notice)
+    detail = empty("Select a trace", notice)
+    if data is not None:
+        detail = waterfall(data, trace_id)
     return (
-        intro("Follow one order through the Orders and Inventory services using its trace ID.")
+        intro(
+            "Follow one order through the Orders and Inventory services using its trace ID."
+        )
         + panel("Request timeline", detail, action("All request logs", "logs"))
-        + panel("Recent slow requests", event_table(events, "slow", 20))
+        + panel("Recent slow requests", event_table(events, 20))
         + '<div class="hint"><strong>Why traces?</strong><p>Logs show an event. '
         "A trace shows how its operations are related across services.</p></div>"
     )
@@ -422,7 +465,8 @@ def step_nav(items, active, tab, param):
             f'<a href="{href}"{current}><span class="step-number">{index:02d}</span>'
             f"<span>{esc(label)}</span></a>"
         )
-    return '<nav class="step-nav" aria-label="Lesson navigation">' + "".join(links) + "</nav>"
+    navigation = "".join(links)
+    return f'<nav class="step-nav" aria-label="Lesson navigation">{navigation}</nav>'
 
 
 def lesson_screen(key, state):
@@ -434,19 +478,40 @@ def lesson_screen(key, state):
         tone = {"pass": "good", "pending": "warning", "unknown": "warning"}[state]
         meaning = {
             "pass": "Current telemetry supports this exercise.",
-            "pending": "The condition is not observed yet. Generate traffic or wait for a scrape.",
+            "pending": "Condition not observed yet. Generate traffic or wait for a scrape.",
             "unknown": "An evidence source is unavailable. No success is assumed.",
         }[state]
-        status = f'<div class="feedback {tone}">{pill("Evidence: " + state.upper(), tone)}<p>{esc(meaning)}</p></div>'
-    target = {"metrics": "overview", "errors": "logs", "slow": "logs", "traces": "traces", "budget": "metrics", "outage": "alerts", "recovery": "overview"}[key]
-    params = {"view": "errors" if key == "errors" else "slow"} if key in {"errors", "slow"} else {}
-    next_link = action("Next exercise", "learn", "primary", lesson=MISSIONS[index + 1][0]) if index < len(MISSIONS) - 1 else action("Take the knowledge check", "quiz", "primary")
+        badge = pill("Evidence: " + state.upper(), tone)
+        status = (
+            f'<div class="feedback {tone}">{badge}<p>{esc(meaning)}</p></div>'
+        )
+    target = {
+        "metrics": "overview",
+        "errors": "logs",
+        "slow": "logs",
+        "traces": "traces",
+        "budget": "metrics",
+        "outage": "alerts",
+        "recovery": "overview",
+    }[key]
+    params = {"view": key} if key in {"errors", "slow"} else {}
+    if index < len(MISSIONS) - 1:
+        next_link = action(
+            "Next exercise", "learn", "primary", lesson=MISSIONS[index + 1][0]
+        )
+    else:
+        next_link = action("Take the knowledge check", "quiz", "primary")
     prev = action("Previous", "learn", lesson=MISSIONS[index - 1][0]) if index else ""
     caution = ""
     if key == "outage":
-        caution = '<div class="hint warning"><strong>Local lab only.</strong><p>Stopping starter interrupts the Orders API. Restore immediately with <code>docker compose start starter</code> even if a check fails.</p></div>'
+        caution = (
+            '<div class="hint warning"><strong>Local lab only.</strong>'
+            "<p>Stopping starter interrupts the Orders API. Restore immediately with "
+            "<code>docker compose start starter</code> even if a check fails.</p></div>"
+        )
     content = (
-        f'<p class="eyebrow">EXERCISE {index + 1} OF {len(MISSIONS)} · {esc(label.split(" / ")[-1])}</p>'
+        f'<p class="eyebrow">EXERCISE {index + 1} OF {len(MISSIONS)} · '
+        f'{esc(label.split(" / ")[-1])}</p>'
         f"<h2>{esc(goal)}</h2><h3>1. Understand</h3><p>{esc(why)}</p>"
         f'{caution}<h3>2. Try it</h3><p>Run in the dedicated lab terminal.</p>'
         f'<pre>{esc(command)}</pre>'
@@ -459,7 +524,10 @@ def lesson_screen(key, state):
     return (
         intro("Seven short exercises for a first-time engineer. Work at your own pace.")
         + '<div class="learn-layout"><aside class="lesson-index"><h2>Learning path</h2>'
-        + links + "</aside><article class="panel lesson">" + content + "</article></div>"
+        + links
+        + '</aside><article class="panel lesson">'
+        + content
+        + "</article></div>"
         + '<p class="muted">Commands are never executed in the browser. On Windows '
         "use py -3 instead of python3. Use your authorized local Docker access. "
         "Evidence is current state, not saved progress.</p>"
@@ -472,7 +540,8 @@ def quiz_screen(question, answer):
     for index, choice in enumerate(choices, 1):
         selected = ' aria-current="true"' if answer == index else ""
         options.append(
-            f'<a class="choice" href="{url(tab="quiz", question=question, answer=index)}"{selected}>'
+            f'<a class="choice" href="{url(tab="quiz", question=question, answer=index)}"'
+            f"{selected}>"
             f'<span class="step-number">{chr(64 + index)}</span>{esc(choice)}</a>'
         )
     feedback = ""
@@ -480,9 +549,14 @@ def quiz_screen(question, answer):
         right = answer - 1 == correct
         tone = "good" if right else "warning"
         heading = "Correct!" if right else "Not quite — try again"
-        feedback = f'<div class="feedback {tone}"><h3>{heading}</h3><p>{esc(why)}</p></div>'
+        feedback = (
+            f'<div class="feedback {tone}"><h3>{heading}</h3><p>{esc(why)}</p></div>'
+        )
     prev = action("Previous", "quiz", q=question - 1) if question > 1 else ""
-    next_link = action("Next question", "quiz", "primary", q=question + 1) if question < len(QUESTIONS) else action("Return to overview", "overview", "primary")
+    if question < len(QUESTIONS):
+        next_link = action("Next question", "quiz", "primary", q=question + 1)
+    else:
+        next_link = action("Return to overview", "overview", "primary")
     steps = "".join(
         f'<a class="question-number" href="{url(tab="quiz", q=i)}"'
         + (' aria-current="step"' if i == question else "")
@@ -490,10 +564,13 @@ def quiz_screen(question, answer):
         for i in range(1, len(QUESTIONS) + 1)
     )
     return (
-        intro("Check your understanding. Each answer explains the reason; no score is stored.")
-        + f'<section class="panel quiz"><p class="eyebrow">QUESTION {question} OF {len(QUESTIONS)}</p>'
+        intro(
+            "Check your understanding. Each answer explains the reason; no score is stored."
+        )
+        + '<section class="panel quiz"><p class="eyebrow">'
+        + f"QUESTION {question} OF {len(QUESTIONS)}</p>"
         + f'<nav class="question-nav" aria-label="Questions">{steps}</nav>'
-        + f"<h2>{esc(prompt)}</h2><div class="choices">"
+        + f'<h2>{esc(prompt)}</h2><div class="choices">'
         + "".join(options) + "</div>" + feedback
         + f'<div class="lesson-actions">{prev}{next_link}</div></section>'
     )
@@ -501,9 +578,21 @@ def quiz_screen(question, answer):
 
 def tools_screen():
     items = (
-        ("Prometheus", "Collects numeric measurements and evaluates rules.", "http://127.0.0.1:19090/targets"),
-        ("Grafana", "Turns measurements into dashboards.", "http://127.0.0.1:13000/d/observability-overview"),
-        ("Alertmanager", "Receives and groups active alerts.", "http://127.0.0.1:19093/"),
+        (
+            "Prometheus",
+            "Collects numeric measurements and evaluates rules.",
+            "http://127.0.0.1:19090/targets",
+        ),
+        (
+            "Grafana",
+            "Turns measurements into dashboards.",
+            "http://127.0.0.1:13000/d/observability-overview",
+        ),
+        (
+            "Alertmanager",
+            "Receives and groups active alerts.",
+            "http://127.0.0.1:19093/",
+        ),
         ("Alloy", "Collects logs and spans and forwards them.", ""),
         ("Loki", "Stores individual log events.", ""),
         ("Tempo", "Stores related spans for one request.", ""),
@@ -511,10 +600,17 @@ def tools_screen():
     )
     cards = []
     for name, detail, href in items:
-        link = f'<a href="{esc(href)}">Open native tool</a>' if href else "<span>Internal component</span>"
-        cards.append(f'<article class="panel"><h2>{esc(name)}</h2><p>{esc(detail)}</p>{link}</article>')
+        link = "<span>Internal component</span>"
+        if href:
+            link = f'<a href="{esc(href)}">Open native tool</a>'
+        cards.append(
+            f'<article class="panel"><h2>{esc(name)}</h2>'
+            f"<p>{esc(detail)}</p>{link}</article>"
+        )
     return (
-        intro("Understand the components behind the workspace. Native tools are optional.")
+        intro(
+            "Understand the components behind the workspace. Native tools are optional."
+        )
         + '<div class="tool-grid">' + "".join(cards) + "</div>"
         + '<p class="muted">Native tools are local-only, not production-authenticated. '
         "No additional published ports or iframe embedding.</p>"

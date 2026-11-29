@@ -75,18 +75,51 @@ def test_learning_navigation(monkeypatch):
                     hub_url = f"http://127.0.0.1:{port}/hub"
                     response = page.goto(hub_url)
                     assert response is not None and response.status == 200
-                    expect(page.locator("#metrics")).to_be_visible()
-                    expect(page.locator("#logs")).to_be_visible()
-                    expect(page.locator("#traces")).to_be_visible()
-                    page.get_by_text(
-                        "1. What does Prometheus primarily store?", exact=True
-                    ).click()
+                    nav = page.get_by_role("navigation", name="Workspace")
+                    expect(nav.get_by_role("link", name="Overview")).to_have_attribute(
+                        "aria-current", "page"
+                    )
+                    expect(
+                        page.get_by_role("heading", name="Request performance")
+                    ).to_be_visible()
+                    expect(
+                        page.get_by_role("link", name="Start guided lab")
+                    ).to_be_visible()
+                    nav.get_by_role("link", name="Metrics & SLO").click()
+                    expect(
+                        page.get_by_role("heading", name="Reliability and error budget")
+                    ).to_be_visible()
+                    nav.get_by_role("link", name="Request logs").click()
+                    expect(
+                        page.get_by_text("No matching requests", exact=False)
+                    ).to_be_visible()
+                    nav.get_by_role("link", name="Request traces").click()
+                    expect(
+                        page.get_by_role("heading", name="Request timeline")
+                    ).to_be_visible()
+                    nav.get_by_role("link", name="Guided lab").click()
+                    expect(
+                        page.get_by_text("EXERCISE 1 OF 7", exact=False)
+                    ).to_be_visible()
+                    page.get_by_role("link", name="Next exercise").click()
+                    expect(
+                        page.get_by_text("EXERCISE 2 OF 7", exact=False)
+                    ).to_be_visible()
+                    nav.get_by_role("link", name="Knowledge check").click()
                     page.get_by_role(
-                        "link", name="Time series of measurements", exact=True
+                        "link", name="Time series of measurements", exact=False
                     ).click()
-                    expect(page.locator("#learn .pass")).to_contain_text("Correct!")
+                    expect(page.get_by_role("heading", name="Correct!")).to_be_visible()
                     assert page.url.startswith(hub_url + "?")
                     assert page.locator("iframe").count() == 0
+                    for width in (1440, 390):
+                        page.set_viewport_size({"width": width, "height": 900})
+                        page.goto(hub_url)
+                        assert page.evaluate(
+                            "document.documentElement.scrollWidth <= innerWidth"
+                        )
+                        assert page.locator(".sidebar").is_visible()
+                        assert page.locator(".stat").count() == 4
                 finally:
                     browser.close()
         finally:
