@@ -127,7 +127,7 @@ with a tested runtime, or green CI with production certification.
 ## 6. Centralized logging: answer what happened
 
 **Built:** an opt-in rotating JSON file in the app, Alloy as a read-only file
-collector, a single-node Loki store, and a provisioned Grafana log dashboard.
+collector, a single-node Loki store, and a read-only SRE Studio log viewer.
 
 **Why:** a metric is an aggregate. It tells you that requests failed but not
 which events correspond to the graph. Imagine a food-delivery service:
@@ -159,8 +159,8 @@ python3 scripts/generate_traffic.py slow --count 6
 python3 scripts/integration-observability.py logs
 ```
 
-Open http://127.0.0.1:13000/d/observability-logs and inspect real events.
-In Grafana Explore, choose Loki and compare:
+Open http://127.0.0.1:18003/ and inspect real events.
+Select the fixed Studio views, which execute these LogQL queries:
 
 | LogQL | Meaning |
 | --- | --- |
@@ -171,8 +171,8 @@ In Grafana Explore, choose Loki and compare:
 Compare the same time window on the RED dashboard. A simulated workload
 failure is a real HTTP 503 with a real event, not a fake dashboard value.
 
-**Proof:** CI must query fresh records through the actual Grafana datasource
-proxy and find healthy, failed and slow events. Unit tests additionally
+**Proof:** CI must query fresh records through the actual Studio API and find healthy,
+failed and slow events. Grafana separately executes real Prometheus queries. Unit tests additionally
 require the log schema, exclusion of request content and bounded file
 rotation. This verifies the data path, not lossless delivery under overload.
 

@@ -175,7 +175,7 @@ def home(view: View = "all"):
             html.escape(event["timestamp"]),
             html.escape(event["route"]),
             str(event["status"]),
-            f'{event["duration_ms"]:.2f}',
+            f"{event['duration_ms']:.2f}",
             html.escape(event.get("trace_id", "-")),
         ]
         rows.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>")
