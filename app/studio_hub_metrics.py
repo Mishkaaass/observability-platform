@@ -1,9 +1,11 @@
 """Fixed RED/SLO range queries executed by the real Grafana datasource."""
 
+import html
 import http.client
 import json
 import math
 import time
+from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 PANELS = (
@@ -118,29 +120,42 @@ def read_charts():
         connection.close()
 
 
-def chart_svg(points, start, end):
+def chart_svg(points, start, end, unit=""):
     if not points:
-        return "<p>No data in this window.</p>"
+        return '<div class="empty"><p>No data in this window.</p></div>'
     values = [point[1] for point in points]
     lo = min(0, min(values))
     hi = max(0, max(values))
     if lo == hi:
         hi = lo + 1
     marks = []
+    for index in range(3):
+        y = 10 + 55 * index
+        tick = hi - (hi - lo) * index / 2
+        marks.append(
+            f'<path class="gridline" d="M48 {y}H306"/>'
+            f'<text x="43" y="{y + 4}" text-anchor="end">{tick:.3g}</text>'
+        )
     previous = None
     for stamp, value in points:
-        x = 8 + 284 * (stamp - start) / (end - start)
-        y = 88 - 76 * (value - lo) / (hi - lo)
+        x = 48 + 258 * (stamp - start) / (end - start)
+        y = 120 - 110 * (value - lo) / (hi - lo)
         if previous is not None and stamp - previous[0] == STEP:
             _, px, py = previous
             marks.append(
-                f'<line x1="{px:.2f}" y1="{py:.2f}" x2="{x:.2f}" y2="{y:.2f}" />'
+                f'<line x1="{px:.2f}" y1="{py:.2f}" x2="{x:.2f}" y2="{y:.2f}"/>'
             )
-        marks.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="1.8" />')
+        label = datetime.fromtimestamp(stamp, UTC).strftime("%H:%M:%S UTC")
+        marks.append(
+            f'<circle cx="{x:.2f}" cy="{y:.2f}" r="2">'
+            f"<title>{label}: {value:.3g} {html.escape(unit)}</title></circle>"
+        )
         previous = (stamp, x, y)
+    for stamp, x, anchor in ((start, 48, "start"), (end, 306, "end")):
+        label = datetime.fromtimestamp(stamp, UTC).strftime("%H:%M")
+        marks.append(f'<text x="{x}" y="139" text-anchor="{anchor}">{label}</text>')
     return (
-        f'<p class="axis">Range: {lo:.2f} to {hi:.2f}</p>'
-        '<svg class="spark" viewBox="0 0 300 100" role="img" '
+        '<svg class="spark" viewBox="0 0 320 150" role="img" '
         'aria-label="Observed time series, last fifteen minutes">'
         + "".join(marks)
         + "</svg>"
