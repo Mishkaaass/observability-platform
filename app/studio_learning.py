@@ -112,7 +112,8 @@ def page(title, body, status_code=200):
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<title>{html.escape(title)}</title>"
         '<link rel="stylesheet" href="/style.css"><main>'
-        '<nav><a href="/learn">Engineering Lab</a><a href="/overview">Live overview</a>'
+        '<nav><a href="/hub">Control Center</a><a href="/learn">Engineering Lab</a>'
+        '<a href="/overview">Live overview</a>'
         '<a href="/">Logs and traces</a></nav>'
         f"<h1>{html.escape(title)}</h1>{body}</main></html>",
         status_code=status_code,

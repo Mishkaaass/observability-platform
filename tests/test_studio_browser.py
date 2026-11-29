@@ -8,6 +8,7 @@ import time
 import pytest
 import uvicorn
 
+from app import studio, studio_hub
 from app.studio import app
 
 pytestmark = pytest.mark.skipif(
@@ -15,9 +16,24 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_learning_navigation():
+def test_learning_navigation(monkeypatch):
     from playwright.sync_api import expect, sync_playwright
 
+    monkeypatch.setattr(
+        studio_hub.overview,
+        "snapshot",
+        lambda: {"status": "ok", "metrics": None, "active_alerts": []},
+    )
+    monkeypatch.setattr(
+        studio_hub,
+        "safe_charts",
+        lambda: {
+            "start": 0,
+            "end": 900,
+            "series": dict.fromkeys(studio_hub.charts.KEYS, []),
+        },
+    )
+    monkeypatch.setattr(studio, "query_loki", lambda view: [])
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(128)
@@ -56,6 +72,21 @@ def test_learning_navigation():
                     assert page.context.cookies() == []
                     csp = response.headers["content-security-policy"]
                     assert "default-src 'none'" in csp
+                    hub_url = f"http://127.0.0.1:{port}/hub"
+                    response = page.goto(hub_url)
+                    assert response is not None and response.status == 200
+                    expect(page.locator("#metrics")).to_be_visible()
+                    expect(page.locator("#logs")).to_be_visible()
+                    expect(page.locator("#traces")).to_be_visible()
+                    page.get_by_text(
+                        "1. What does Prometheus primarily store?", exact=True
+                    ).click()
+                    page.get_by_role(
+                        "link", name="Time series of measurements", exact=True
+                    ).click()
+                    expect(page.locator("#learn .pass")).to_contain_text("Correct!")
+                    assert page.url.startswith(hub_url + "?")
+                    assert page.locator("iframe").count() == 0
                 finally:
                     browser.close()
         finally:

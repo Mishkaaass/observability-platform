@@ -62,6 +62,8 @@ def normalize(payload, trace_id):
                         "intValue"
                     ]
                 )
+                if not 0 <= start <= 2**63 - 1:
+                    raise ValueError("invalid span timestamp")
                 if code not in (200, 503) or not 0 <= duration <= 3_600_000_000_000:
                     raise ValueError("invalid span")
                 spans.append(
@@ -139,7 +141,8 @@ def trace_page(trace_id: str):
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<title>Trace details</title><link rel="stylesheet" href="/style.css">'
-        '<main><nav><a href="/">Back to logs</a></nav><h1>Distributed trace</h1>'
+        '<main><nav><a href="/hub">Control Center</a><a href="/">Back to logs</a>'
+        "</nav><h1>Distributed trace</h1>"
         f"<p>Trace ID: {html.escape(trace_id)}</p>"
         f"<p>{count} of four expected spans received.</p>"
         "<section><table><thead><tr><th>Service</th><th>Operation</th>"

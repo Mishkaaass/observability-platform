@@ -46,6 +46,7 @@ docker compose exec -T alloy sh -ec 'id; test -r /var/log/observability/workload
 docker compose exec -T starter python3 - < scripts/verify-log-hops.py
 python3 scripts/integration-observability.py logs
 python3 scripts/verify-traces.py
+python3 scripts/verify-hub.py
 docker compose stop starter
 python3 scripts/integration-observability.py down
 docker compose start starter
