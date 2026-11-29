@@ -187,3 +187,48 @@ def test_tool_specific_workspaces(monkeypatch):
     assert "Loki query explorer" in client.get("/hub?tab=logs").text
     assert "Open Alertmanager" in client.get("/hub?tab=alerts").text
     assert "incident_drill.py down" in client.get("/hub?lesson=outage").text
+
+
+def test_live_preference_survives_navigation(monkeypatch):
+    mock_backends(monkeypatch)
+    page = client.get("/hub?live=1")
+    assert "tab=metrics&amp;live=1" in page.text
+    assert "tab=logs&amp;live=1" in page.text
+    assert 'content="5;url=' in page.text
+    lesson = client.get("/hub?tab=learn&live=1")
+    assert 'http-equiv="refresh"' not in lesson.text
+    assert "tab=overview&amp;live=1" in lesson.text
+
+
+def test_traffic_requires_same_origin_token_and_valid_scenario(monkeypatch):
+    from app import studio_traffic
+
+    calls = []
+    monkeypatch.setattr(
+        studio_traffic.session,
+        "start",
+        lambda mode, seconds: calls.append((mode, seconds)) or True,
+    )
+    fields = {"token": studio_traffic.TOKEN, "mode": "healthy", "seconds": "60"}
+    origin = {"Origin": "http://testserver"}
+    assert client.post("/hub/traffic", data=fields).status_code == 403
+    assert client.post(
+        "/hub/traffic", data=fields, headers={"Origin": "http://evil.invalid"}
+    ).status_code == 403
+    assert client.post(
+        "/hub/traffic", data={**fields, "token": "wrong"}, headers=origin
+    ).status_code == 403
+    assert client.post(
+        "/hub/traffic", data={**fields, "mode": "arbitrary"}, headers=origin
+    ).status_code == 400
+    assert client.post(
+        "/hub/traffic", data={**fields, "seconds": "99999"}, headers=origin
+    ).status_code == 400
+    assert not calls
+    response = client.post(
+        "/hub/traffic", data=fields, headers=origin, follow_redirects=False
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == "/hub?tab=overview&live=1"
+    assert calls == [("healthy", 60)]
+    assert "token" not in client.get("/api/hub/traffic").json()

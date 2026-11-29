@@ -38,6 +38,7 @@ python3 scripts/integration-observability.py slo-empty
 python3 scripts/traffic_stream.py healthy --seconds 12
 python3 scripts/generate_traffic.py healthy --count 12
 python3 scripts/integration-observability.py slo-healthy
+python3 scripts/verify-live-session.py
 python3 scripts/generate_traffic.py failure --count 12
 python3 scripts/generate_traffic.py slow --count 6
 python3 scripts/integration-observability.py metrics

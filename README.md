@@ -12,7 +12,7 @@ The **Observability Control Center** brings the tools together with continuous l
 
 ![Observability Control Center — overview, traffic session, tool navigation and request charts](docs/assets/control-center.jpg)
 
-*Actual Control Center rendered in Chromium using illustrative test data. Live lab data is collected from the running services.*
+*Earlier Control Center preview, rendered in Chromium using illustrative test data. Live lab data is collected from the running services.*
 
 ## What does it do?
 
@@ -49,21 +49,16 @@ Open **[http://127.0.0.1:18003/hub](http://127.0.0.1:18003/hub)**.
 
 ## Experience real traffic
 
-In a second terminal, from the repository root:
+Open Overview or Traffic lab. Choose a duration and start **Normal**, **Mixed** or **Incident**. The session continues while you navigate; a single bounded worker sends real HTTP orders to the internal Orders API. The visible counters record actual responses, separate from Prometheus's rolling estimates.
 
-```bash
-python3 scripts/traffic_stream.py healthy --seconds 600
-```
+- Normal: successful orders establish a baseline.
+- Mixed: fast and slow successes plus failures.
+- Incident: half the requests fail; investigate alerts and linked traces.
+- Stop: ends the session after the current request. Stop before switching profiles or practicing an outage.
 
-Choose **Live: off** in Overview to enable 15-second refresh. Stop traffic with Ctrl+C; then try a different scenario:
+Live refresh follows your navigation on telemetry screens every five seconds. Graphs show the last five minutes. Normal traffic does not erase the previous SLO history; let that window age out. No browser command execution, Docker access or external destination is introduced. Sessions end automatically after at most 30 minutes.
 
-| Scenario | Command |
-| --- | --- |
-| Normal | `python3 scripts/traffic_stream.py healthy --seconds 600` |
-| Mixed | `python3 scripts/traffic_stream.py mixed --seconds 600` |
-| Incident | `python3 scripts/traffic_stream.py incident --seconds 600` |
-
-Each session sends sequential requests through Orders and Inventory, producing real metrics, logs and traces. One-second delay between requests; maximum 30 minutes. The browser does not start traffic or execute commands. Stop the session before the controlled outage exercise.
+Optional terminal alternative (do not use concurrently with browser sessions): `python3 scripts/traffic_stream.py mixed --seconds 600`.
 
 ## Explore each tool
 

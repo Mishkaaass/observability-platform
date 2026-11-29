@@ -1,17 +1,20 @@
 """Read-only product workspace. Each screen loads only its own evidence."""
 
+import secrets
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
+from urllib.parse import parse_qs
 
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from app import studio_hub_metrics as charts
 from app import studio_hub_views as ui
 from app import studio_learning as learning
 from app import studio_overview as overview
 from app import studio_traces as traces
+from app import studio_traffic as traffic
 from app.studio_learning_content import QUESTIONS
 
 router = APIRouter()
@@ -50,6 +53,51 @@ def chart_data():
     if data is None:
         return JSONResponse({"detail": "Grafana range unavailable"}, status_code=503)
     return data
+
+
+@router.get("/api/hub/traffic")
+def traffic_data():
+    return traffic.session.snapshot()
+
+
+@router.post("/hub/traffic")
+async def control_traffic(request: Request):
+    # Only a same-origin form from this local UI can supply the random token.
+    expected = f"{request.url.scheme}://{request.headers.get('host')}"
+    origin = request.headers.get("origin")
+    site = request.headers.get("sec-fetch-site")
+    if site not in (None, "same-origin") or (
+        origin != expected and not (origin in (None, "null") and site == "same-origin")
+    ):
+        raise HTTPException(status_code=403, detail="same-origin traffic control only")
+    content_type = request.headers.get("content-type", "").split(";", 1)[0]
+    if content_type != "application/x-www-form-urlencoded":
+        raise HTTPException(status_code=415, detail="form required")
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 512:
+            raise HTTPException(status_code=413, detail="form too large")
+        body.extend(chunk)
+    try:
+        fields = parse_qs(body.decode("ascii"), strict_parsing=True, max_num_fields=3)
+        if set(fields) != {"token", "mode", "seconds"} or any(
+            len(values) != 1 for values in fields.values()
+        ):
+            raise ValueError("invalid fields")
+        token, mode, seconds = (fields[key][0] for key in ("token", "mode", "seconds"))
+        if not token.isascii() or not secrets.compare_digest(token, traffic.TOKEN):
+            raise HTTPException(status_code=403, detail="invalid control token")
+        if mode not in {*traffic.PROFILES, "stop"}:
+            raise ValueError("invalid scenario")
+        if int(seconds) not in traffic.DURATIONS:
+            raise ValueError("invalid duration")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="invalid traffic form") from None
+    if mode == "stop":
+        traffic.session.stop()
+    elif not traffic.session.start(mode, int(seconds)):
+        raise HTTPException(status_code=409, detail="stop the current session first")
+    return RedirectResponse("/hub?tab=overview&live=1", status_code=303)
 
 
 def selected_tab(tab, view, trace_id, lesson, mission, question, q):
@@ -153,6 +201,14 @@ def hub(
         raise HTTPException(status_code=400, detail="invalid quiz choice")
     if q is not None and not 1 <= q <= len(QUESTIONS):
         raise HTTPException(status_code=400, detail="invalid question")
+    preference = ui.LIVE.set(live == "1")
+    try:
+        return render_hub(tab, view, trace_id, lesson, mission, question, answer, q, live)
+    finally:
+        ui.LIVE.reset(preference)
+
+
+def render_hub(tab, view, trace_id, lesson, mission, question, answer, q, live):
     current = selected_tab(tab, view, trace_id, lesson, mission, question, q)
     content, partial = screen(
         current, view, trace_id, lesson, mission, question, answer, q
@@ -174,6 +230,7 @@ def hub(
             params["q"] = q
     live_capable = current in {
         "overview",
+        "traffic",
         "prometheus",
         "grafana",
         "metrics",

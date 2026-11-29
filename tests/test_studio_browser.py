@@ -8,7 +8,7 @@ import time
 import pytest
 import uvicorn
 
-from app import studio, studio_hub
+from app import studio, studio_hub, studio_traffic
 from app.studio import app
 
 pytestmark = pytest.mark.skipif(
@@ -35,6 +35,12 @@ def test_learning_navigation(monkeypatch):
     )
     monkeypatch.setattr(studio_hub, "direct_charts", studio_hub.safe_charts)
     monkeypatch.setattr(studio, "query_loki", lambda view: [])
+    calls = []
+    monkeypatch.setattr(
+        studio_traffic.session,
+        "start",
+        lambda mode, seconds: calls.append((mode, seconds)) or True,
+    )
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(128)
@@ -86,7 +92,12 @@ def test_learning_navigation(monkeypatch):
                     expect(
                         page.get_by_role("link", name="Start guided lab")
                     ).to_be_visible()
+                    page.get_by_role("button", name="Normal", exact=True).click()
+                    assert calls == [("healthy", 300)]
+                    expect(page.get_by_role("link", name="Pause live")).to_be_visible()
                     nav.get_by_role("link", name="Traffic lab").click()
+                    expect(page.get_by_role("link", name="Pause live")).to_be_visible()
+                    page.get_by_role("link", name="Pause live").click()
                     expect(
                         page.get_by_text("Normal service", exact=True)
                     ).to_be_visible()
@@ -153,7 +164,7 @@ def test_learning_navigation(monkeypatch):
                         },
                     )
                     series = {
-                        key: [[15 * i, base + (i % 7) * step] for i in range(61)]
+                        key: [[5 * i, base + (i % 7) * step] for i in range(61)]
                         for key, base, step in (
                             ("rate", 0.4, 0.1),
                             ("errors", 8, 2),
@@ -166,7 +177,7 @@ def test_learning_navigation(monkeypatch):
                     monkeypatch.setattr(
                         studio_hub,
                         "safe_charts",
-                        lambda: {"start": 0, "end": 900, "series": series},
+                        lambda: {"start": 0, "end": 300, "series": series},
                     )
                     page.set_viewport_size({"width": 1440, "height": 900})
                     page.goto(hub_url)

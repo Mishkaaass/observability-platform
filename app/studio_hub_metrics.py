@@ -55,8 +55,8 @@ PANELS = (
     ),
 )
 KEYS = frozenset(panel[0] for panel in PANELS)
-STEP = 15
-WINDOW = 900
+STEP = 5
+WINDOW = 300
 MAX_BYTES = 256_000
 QUERY = " or ".join(
     f'label_replace(({expr}), "panel", "{key}", "__name__", ".*")'
@@ -163,7 +163,7 @@ def chart_svg(points, start, end, unit=""):
         marks.append(f'<text x="{x}" y="139" text-anchor="{anchor}">{label}</text>')
     return (
         '<svg class="spark" viewBox="0 0 320 150" role="img" '
-        'aria-label="Observed time series, last fifteen minutes">'
+        'aria-label="Observed time series, last five minutes">'
         + "".join(marks)
         + "</svg>"
     )

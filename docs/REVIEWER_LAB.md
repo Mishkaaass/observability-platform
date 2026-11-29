@@ -51,7 +51,7 @@ deadlines. A started container is not the same thing as a ready application.
 
 Open **http://127.0.0.1:18003/hub** in your local browser. Start with Overview and use the persistent navigation for metrics, alerts,
 request logs, request traces, guided lab, knowledge check and tool reference.
-Use Refresh to fetch current data. Charts show a 15-minute window;
+Use Refresh to fetch current data. Control Center charts show a five-minute window;
 the teaching SLO uses five minutes. An idle lab can legitimately show No data.
 The latest one-minute rate and the five-minute SLO answer different
 questions. Historical graph samples can remain when current data is absent.
@@ -142,10 +142,11 @@ volumes to force a passing result.
 
 ## Continuous local traffic and tool-specific exploration
 
-From a second terminal in the checkout run `python3 scripts/traffic_stream.py mixed --seconds 600`.
-Select healthy, mixed or incident. Stop with Ctrl+C before the outage drill.
-Use the optional live refresh in Overview and the Prometheus, Grafana, Loki and
-Alertmanager screens to compare real evidence. Live refresh is per screen.
-In Windows PowerShell use `py -3`. On authorized rootful Linux append
-`--linux-sudo` to both incident helper commands if required. A failed Docker
-command must not be followed by an evidence check. The helper enforces this.
+Start Normal, Mixed or Incident directly in the Traffic session controls.
+Use the counters to confirm actual responses; the Prometheus graphs follow after
+scraping. Live refresh follows workspace navigation; it does not reload lessons
+or quiz questions. Stop before changing profiles or starting the outage drill.
+The terminal generator remains an alternative, not a concurrent session.
+On authorized rootful Linux append `--linux-sudo` to both incident helper
+commands if required. A failed Docker command must not be followed by an
+evidence check. The helper enforces this.

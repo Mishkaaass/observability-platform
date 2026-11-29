@@ -54,9 +54,10 @@ async def headers(request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
+    form_policy = "'self'" if request.url.path == "/hub" else "'none'"
     response.headers["Content-Security-Policy"] = (
         "default-src 'none'; style-src 'self'; frame-ancestors 'none'; "
-        "base-uri 'none'; form-action 'none'"
+        f"base-uri 'none'; form-action {form_policy}"
     )
     response.headers["Cache-Control"] = "no-store"
     return response
