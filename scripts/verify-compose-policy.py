@@ -84,7 +84,7 @@ def verify_mounts(name, service, root):
         readonly = mount.get("read_only", False)
         if mount["type"] == "bind":
             require(readonly is True, f"{name}: writable bind")
-            relative = str(Path(source).resolve().relative_to(root))
+            relative = Path(source).resolve().relative_to(root).as_posix()
             require(relative not in binds, f"{name}: duplicate bind")
             binds[relative] = target
         elif mount["type"] == "volume":

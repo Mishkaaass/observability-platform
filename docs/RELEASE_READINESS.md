@@ -77,3 +77,13 @@ Do not add a vulnerability waiver or disable any test to restore a plugin.
 Residual risks include trusted local viewers without production auth,
 best-effort telemetry, single-node storage, retention not being a hard disk
 quota, and no external alert delivery. See [SECURITY.md](../SECURITY.md).
+
+## Dependabot consolidation
+
+PRs #1–#4 each passed the seven-gate CI on their earlier branch heads. Their
+patches were reviewed and applied together on the hardening candidate: pinned
+Buildx action 4.4.1, build-push action 7.4.0, pytest 9.2.0 and Uvicorn 0.54.0.
+The newer build-push action includes a workflow-command injection mitigation.
+The old successful CI does not prove the combined updates or optional CD.
+The combined candidate must pass its own seven gates; the old PRs must not be
+merged blindly or closed as superseded until this candidate is merged.
