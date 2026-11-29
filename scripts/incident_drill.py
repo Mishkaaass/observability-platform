@@ -2,6 +2,7 @@
 """Fail-fast local incident drill, with explicit authorized Linux sudo option."""
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -79,6 +80,19 @@ def container(prefix):
 
 
 def verify(stage):
+    if stage == "healthy":
+        connection = http.client.HTTPConnection("127.0.0.1", 18003, timeout=4)
+        try:
+            connection.request("GET", "/api/hub/traffic")
+            response = connection.getresponse()
+            raw = response.read(8193)
+            if response.status != 200 or len(raw) > 8192:
+                raise ValueError("Cannot confirm traffic session is stopped")
+            state = json.loads(raw)["state"]
+            if state not in {"idle", "stopped", "finished", "failed"}:
+                raise ValueError("Stop the browser traffic session before an outage")
+        finally:
+            connection.close()
     run(
         [sys.executable, str(ROOT / "scripts/integration-observability.py"), stage],
         timeout=300,
@@ -114,7 +128,13 @@ def main():
     args = parser.parse_args()
     try:
         drill(args.stage, engine(args.linux_sudo))
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        subprocess.SubprocessError,
+        http.client.HTTPException,
+    ) as exc:
         raise SystemExit(
             f"[STOP] {exc}. Verify the same local Docker engine and checkout. "
             "On authorized rootful Linux, use --linux-sudo; never chmod the socket."

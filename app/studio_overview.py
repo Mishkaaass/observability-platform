@@ -160,7 +160,7 @@ def overview_page():
         "Teaching SLO: 99.9% over five minutes.</p>"
         '<nav><a href="/hub">Control Center</a><a href="/learn">Engineering Lab</a>'
         '<a href="/overview">Refresh</a>'
-        '<a href="/">Logs and traces</a>'
+        '<a href="/hub?tab=logs">Logs and traces</a>'
         '<a href="http://127.0.0.1:13000/d/observability-overview">RED dashboard</a>'
         '<a href="http://127.0.0.1:13000/d/observability-slo">SLO dashboard</a>'
         '<a href="http://127.0.0.1:19090/targets">Scrape targets</a>'

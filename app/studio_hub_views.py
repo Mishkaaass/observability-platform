@@ -480,7 +480,11 @@ def waterfall(data, trace_id):
     total = max((s["start_ns"] - start) / 1e6 + s["duration_ms"] for s in spans)
     scale = max(total, 0.001)
     rows = []
+    operations = {span["id"]: span["name"] for span in spans}
     for span in spans:
+        parent = operations.get(span["parent_id"], "Missing parent")
+        if span["parent_id"] is None:
+            parent = "Root request"
         offset = (span["start_ns"] - start) / 1e6
         x = 500 * offset / scale
         w = max(0.5, 500 * span["duration_ms"] / scale)
@@ -493,7 +497,7 @@ def waterfall(data, trace_id):
         )
         rows.append(
             f"<tr><td><strong>{esc(span['name'])}</strong>"
-            f"<small>{esc(span['service'])}</small></td>"
+            f"<small>{esc(span['service'])} · Parent: {esc(parent)}</small></td>"
             f"<td>{span['duration_ms']:,.1f} ms</td>"
             f"<td>{pill(span['http_status'], tone)}</td><td>{bar}</td></tr>"
         )
@@ -556,6 +560,7 @@ def step_nav(items, active, tab, param):
 def lesson_screen(key, state):
     index = next(i for i, m in enumerate(MISSIONS) if m[0] == key)
     _, label, goal, why, command, observe = MISSIONS[index]
+    command = command.replace("python3 ", "python ")
     links = step_nav([(m[0], m[2]) for m in MISSIONS], key, "learn", "lesson")
     status = ""
     if state is not None:
@@ -629,8 +634,8 @@ def lesson_screen(key, state):
         + '</aside><article class="panel lesson">'
         + content
         + "</article></div>"
-        + '<p class="muted">Commands are never executed in the browser. On Windows '
-        "activate .venv or use .venv/Scripts/python.exe. Use authorized Docker access. "
+        + '<p class="muted">Use the Python executable in your local .venv. '
+        "Commands are never executed by the browser. Use authorized Docker access. "
         "Evidence is current state, not saved progress.</p>"
     )
 
@@ -781,12 +786,12 @@ def traffic_controls():
         for mode, name in buttons
     )
     return (
-        '<section class="panel traffic-control"><div class="panel-head">'
+        '<section class="panel traffic-control"><div id="traffic-readout">'
+        '<div class="panel-head">'
         "<div><h2>Traffic session</h2>"
         "<p>Normal: successes · Mixed: slow and failed orders · "
         "Incident: 50% errors.</p></div>"
         f"{pill(label, tone)}</div>"
-        '<div id="traffic-readout">'
         f'<div class="session-counts">{counts}</div>'
         f'<p class="session-status">Scenario: {profile} · Time left: {seconds_left}'
         f" · {esc(last)}</p>{problem}</div>"
@@ -797,7 +802,7 @@ def traffic_controls():
         f'value="stop"{stop_disabled}>Stop</button></form>'
         '<p class="muted">Session counters are actual HTTP responses, not Prometheus '
         "estimates. Charts update after the next scrape. Only one browser session "
-        "runs at a time; stop it before switching scenarios or practicing an outage.</p>"
+        "runs at a time; stop before switching scenarios or practicing an outage.</p>"
         '<div class="start-actions">'
         f"{action('Start guided lab', 'learn')}"
         f"{action('Inspect logs', 'logs', live='1')}"

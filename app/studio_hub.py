@@ -160,7 +160,8 @@ def screen(tab, view, trace_id, lesson, mission, question, answer, q):
         return ui.prometheus_screen(data, target), data is None or target is None
     if tab == "grafana":
         dashboards = catalog.dashboard_catalog()
-        return ui.grafana_screen(dashboards), "unknown" in dashboards.values()
+        partial = any(status != "ready" for status in dashboards.values())
+        return ui.grafana_screen(dashboards), partial
     if tab == "metrics":
         data = safe_charts()
         return ui.metric_screen(data), data is None

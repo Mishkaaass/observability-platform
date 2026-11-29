@@ -1,12 +1,8 @@
 """Fail closed before Compose mutations and never delete volumes."""
 
-import sys
-from pathlib import Path
-
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import lab  # noqa: E402
+from scripts import lab
 
 
 def container(service="studio", checkout=None):
@@ -58,3 +54,21 @@ def test_stop_only_uses_stop(monkeypatch):
 def test_check_requires_all_services():
     with pytest.raises(ValueError, match="nine"):
         lab.check_running([container()], "obs")
+
+
+def test_existing_resource_must_belong_to_project(monkeypatch):
+    config = {
+        "volumes": {"data": {"name": "obs_data"}},
+        "networks": {},
+    }
+
+    def fake_run(args, capture=False):
+        if args[1:3] == ["volume", "ls"]:
+            return "obs_data"
+        if args[1:3] == ["volume", "inspect"]:
+            return '[{"Labels": {"com.docker.compose.project": "other"}}]'
+        return ""
+
+    monkeypatch.setattr(lab, "run", fake_run)
+    with pytest.raises(ValueError, match="not owned"):
+        lab.check_resources(["docker"], config, "obs")

@@ -5,11 +5,15 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-from incident_drill import engine
+if __package__:
+    from .incident_drill import engine
+else:
+    from incident_drill import engine
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVICES = {
@@ -58,7 +62,8 @@ def check_scope(containers, project):
 
 def inspect_project(prefix, project):
     ids = run(
-        prefix + ["ps", "-aq", "--filter", f"label=com.docker.compose.project={project}"],
+        prefix
+        + ["ps", "-aq", "--filter", f"label=com.docker.compose.project={project}"],
         capture=True,
     ).splitlines()
     if not ids:
@@ -72,6 +77,42 @@ def inspect_project(prefix, project):
         raise ValueError("Unexpected container inspection")
     check_scope(data, project)
     return data
+
+
+def check_resources(prefix, config, project):
+    # Refuse existing names owned by something other than this Compose project.
+    for kind, group in (("volume", "volumes"), ("network", "networks")):
+        output = run(prefix + [kind, "ls", "--format", "{{.Name}}"], capture=True)
+        names = set(output.splitlines())
+        for key, resource in config[group].items():
+            name = resource["name"]
+            if name not in names:
+                continue
+            items = json.loads(run(prefix + [kind, "inspect", name], capture=True))
+            labels = (items[0].get("Labels") or {}) if len(items) == 1 else {}
+            if (
+                labels.get("com.docker.compose.project") != project
+                or labels.get("com.docker.compose." + kind) != key
+            ):
+                raise ValueError(f"Existing {kind} is not owned by this lab")
+
+
+def resources(prefix):
+    free_gib = shutil.disk_usage(ROOT).free / 2**30
+    print(f"Checkout filesystem available: {free_gib:.1f} GiB", flush=True)
+    raw = run(prefix + ["info", "--format", "{{.MemTotal}}"], capture=True)
+    memory_gib = int(raw) / 2**30
+    print(f"Docker engine memory: {memory_gib:.1f} GiB", flush=True)
+    meminfo = Path("/proc/meminfo")
+    if sys.platform.startswith("linux") and meminfo.is_file():
+        match = re.search(r"^MemAvailable:\s+(\d+) kB", meminfo.read_text(), re.M)
+        if match:
+            available = int(match[1]) / 2**20
+            print(f"Linux available memory: {available:.1f} GiB", flush=True)
+            if available < 1:
+                print("[WARN] Low available memory; avoid image builds.", flush=True)
+    if memory_gib < 6 or free_gib < 10:
+        print("[WARN] Limited resources; review requirements before building.")
 
 
 def preflight(prefix):
@@ -98,6 +139,8 @@ def preflight(prefix):
         if network.get("name") != f"{project}_{key}":
             raise ValueError("Unexpected network scope")
     existing = inspect_project(prefix, project)
+    check_resources(prefix, config, project)
+    resources(prefix)
     print(f"[PASS] Trusted local engine and checkout scope: {project}", flush=True)
     return base + ["-p", project], project, existing
 
@@ -159,7 +202,13 @@ def main():
         if os.environ.get("COMPOSE_FILE"):
             raise ValueError("Unset COMPOSE_FILE; use the reviewed lab compose.yaml")
         execute(args.action, engine(args.linux_sudo))
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        subprocess.SubprocessError,
+    ) as exc:
         raise SystemExit(
             f"[STOP] {exc}. See docs/REQUIREMENTS.md; never change socket permissions."
         ) from None

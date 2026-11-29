@@ -53,7 +53,11 @@ def verify():
                     "metrics": ("Grafana", "Reliability and error budget"),
                     "traffic": ("Traffic session", "Open live overview"),
                     "prometheus": ("Prometheus API", "Explore actual PromQL"),
-                    "grafana": ("Open RED dashboard", "Open SLO dashboard", "Provisioned"),
+                    "grafana": (
+                        "Open RED dashboard",
+                        "Open SLO dashboard",
+                        "Provisioned",
+                    ),
                     "live": ('src="/hub-live.js"', "Pause live"),
                     "alerts": ("SLOFastBurn",),
                     "logs": (trace_id, "Inspect trace", "Loki query explorer"),

@@ -126,7 +126,7 @@ def test_learning_navigation(monkeypatch):
                     expect(page.locator('script[src="/hub-live.js"]')).to_have_count(1)
                     page.get_by_role("link", name="Pause live").click()
                     expect(page.locator('script[src="/hub-live.js"]')).to_have_count(0)
-                    nav.get_by_role("link", name="Grafana dashboards", exact=True).click()
+                    nav.get_by_role("link", name="Grafana dashboards").click()
                     expect(
                         page.get_by_role("link", name="Open RED dashboard")
                     ).to_be_visible()
@@ -161,11 +161,14 @@ def test_learning_navigation(monkeypatch):
                     assert page.locator("iframe").count() == 0
                     for width in (1440, 390):
                         page.set_viewport_size({"width": width, "height": 900})
+                        for tab, _, _ in studio_hub.ui.NAV:
+                            response = page.goto(hub_url + "?tab=" + tab)
+                            assert response is not None and response.status == 200
+                            assert page.evaluate(
+                                "document.documentElement.scrollWidth <= innerWidth"
+                            ), tab
+                            assert page.locator(".sidebar").is_visible()
                         page.goto(hub_url)
-                        assert page.evaluate(
-                            "document.documentElement.scrollWidth <= innerWidth"
-                        )
-                        assert page.locator(".sidebar").is_visible()
                         assert page.locator(".stat").count() == 4
                     # Capture the actual UI with explicitly synthetic fixture data.
                     monkeypatch.setattr(
