@@ -1,6 +1,5 @@
 """Real Chromium navigation through the Studio teaching pages on loopback."""
 
-import base64
 import os
 import socket
 import threading
@@ -17,7 +16,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_learning_navigation(monkeypatch, capsys):
+def test_learning_navigation(monkeypatch):
     from playwright.sync_api import expect, sync_playwright
 
     monkeypatch.setattr(
@@ -170,9 +169,7 @@ def test_learning_navigation(monkeypatch, capsys):
                             ), tab
                             assert page.locator(".sidebar").is_visible()
                             expect(
-                                page.get_by_text(
-                                    "Developed by Moshe Bogo", exact=True
-                                )
+                                page.get_by_text("Developed by Moshe Bogo", exact=True)
                             ).to_be_visible()
                         page.goto(hub_url)
                         assert page.locator(".stat").count() == 4
@@ -223,18 +220,11 @@ def test_learning_navigation(monkeypatch, capsys):
                     assert page.locator(".overview-deck .panel").count() == 2
                     if os.getenv("CAPTURE_PREVIEW") == "1":
                         page.screenshot(
-                            path="docs/assets/reviewer-final.jpg",
+                            path="docs/assets/control-center-dark.jpg",
                             type="jpeg",
                             quality=76,
                             full_page=True,
                         )
-                    # Temporary review capture; fixtures only, no private desktop data.
-                    raw = page.screenshot(type="jpeg", quality=80, full_page=True)
-                    encoded = base64.b64encode(raw).decode("ascii")
-                    with capsys.disabled():
-                        for index in range(0, len(encoded), 3000):
-                            chunk = encoded[index : index + 3000]
-                            print(f"DARK_PREVIEW_{index:06d}:{chunk}")
                 finally:
                     browser.close()
         finally:

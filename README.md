@@ -12,7 +12,7 @@ No AWS account, Kubernetes cluster or paid service is required.
 
 [![CI](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-![Observability Control Center](docs/assets/reviewer-final.jpg)
+![Observability Control Center](docs/assets/control-center-dark.jpg)
 
 *Actual Control Center rendered in Chromium with illustrative test data. The running lab reads actual telemetry.*
 

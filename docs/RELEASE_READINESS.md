@@ -158,3 +158,15 @@ The updated reviewer preview (`docs/assets/reviewer-final.jpg`) was captured
 from the actual Chromium browser regression on PR #17, run 46266549552.
 It uses explicitly illustrative fixture values, not live operational telemetry.
 Regenerate the current preview with the optional CAPTURE_PREVIEW flag.
+
+## Presentation-only redesign
+
+The user reported successful local doctor, Studio-only update and end-to-end
+verify on main `45abe76`: all nine services running, actual 200/503 responses,
+increasing Prometheus counter, fresh Loki log, linked Tempo spans, burn alert,
+and no further responses after Stop. PR #18 changes presentation and browser
+regressions only; no telemetry, session, Compose, image or security-policy
+change. Its current README preview (`docs/assets/control-center-dark.jpg`)
+is an actual Chromium capture with illustrative fixture values from run
+46268282368, not live operational measurements. The earlier preview remains
+historical evidence. Final CI on the new revision is required before merge.
