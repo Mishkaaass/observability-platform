@@ -41,3 +41,82 @@ tests:
               severity: warning
             exp_annotations:
               summary: More than 10 percent of workload requests fail
+  - name: slo-no-traffic-and-client-errors-are-not-success
+    interval: 5s
+    input_series:
+      - series: 'up{job="workload",instance="starter:8000"}'
+        values: '1+0x72'
+      - series: 'obs_http_requests_total{job="workload",status="2xx"}'
+        values: '0+0x72'
+      - series: 'obs_http_requests_total{job="workload",status="5xx"}'
+        values: '0+0x72'
+      - series: 'obs_http_requests_total{job="workload",status="4xx"}'
+        values: '0+5x72'
+    promql_expr_test:
+      - expr: lab:slo_availability:5m
+        eval_time: 6m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: SLOFastBurn
+        exp_alerts: []
+  - name: slo-healthy-traffic
+    interval: 5s
+    input_series:
+      - series: 'up{job="workload",instance="starter:8000"}'
+        values: '1+0x72'
+      - series: 'obs_http_requests_total{job="workload",status="2xx"}'
+        values: '0+10x72'
+      - series: 'obs_http_requests_total{job="workload",status="5xx"}'
+        values: '0+0x72'
+      - series: 'obs_http_requests_total{job="workload",status="4xx"}'
+        values: '0+20x72'
+    promql_expr_test:
+      - expr: lab:slo_availability:5m
+        eval_time: 6m
+        exp_samples:
+          - labels: 'lab:slo_availability:5m'
+            value: 1
+      - expr: lab:slo_budget_remaining_percent:5m
+        eval_time: 6m
+        exp_samples:
+          - labels: 'lab:slo_budget_remaining_percent:5m'
+            value: 100
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: SLOFastBurn
+        exp_alerts: []
+  - name: slo-sustained-failure-and-outage
+    interval: 5s
+    input_series:
+      - series: 'up{job="workload",instance="starter:8000"}'
+        values: '1+0x72 0+0x12'
+      - series: 'obs_http_requests_total{job="workload",status="2xx"}'
+        values: '0+9x85'
+      - series: 'obs_http_requests_total{job="workload",status="5xx"}'
+        values: '0+1x85'
+    promql_expr_test:
+      - expr: lab:slo_burn_rate:5m > bool 10
+        eval_time: 6m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+      - expr: lab:slo_budget_remaining_percent:5m < bool 0
+        eval_time: 6m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+      - expr: lab:slo_availability:5m
+        eval_time: 7m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: SLOFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Request error budget is burning over 10x in both lab windows
+      - eval_time: 7m
+        alertname: SLOFastBurn
+        exp_alerts: []

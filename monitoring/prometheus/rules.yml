@@ -18,3 +18,41 @@ groups:
           severity: warning
         annotations:
           summary: More than 10 percent of workload requests fail
+  - name: request-availability-slo
+    rules:
+      - record: lab:slo_eligible_requests:1m
+        expr: sum(increase(obs_http_requests_total{job="workload",status=~"2xx|5xx"}[1m]))
+      - record: lab:slo_failed_requests:1m
+        expr: sum(increase(obs_http_requests_total{job="workload",status="5xx"}[1m]))
+      - record: lab:slo_error_ratio:1m
+        expr: |
+          (lab:slo_failed_requests:1m / lab:slo_eligible_requests:1m)
+          and (lab:slo_eligible_requests:1m > 0)
+          and (max(up{job="workload"}) == 1)
+      - record: lab:slo_burn_rate:1m
+        expr: lab:slo_error_ratio:1m / 0.001
+      - record: lab:slo_eligible_requests:5m
+        expr: sum(increase(obs_http_requests_total{job="workload",status=~"2xx|5xx"}[5m]))
+      - record: lab:slo_failed_requests:5m
+        expr: sum(increase(obs_http_requests_total{job="workload",status="5xx"}[5m]))
+      - record: lab:slo_error_ratio:5m
+        expr: |
+          (lab:slo_failed_requests:5m / lab:slo_eligible_requests:5m)
+          and (lab:slo_eligible_requests:5m > 0)
+          and (max(up{job="workload"}) == 1)
+      - record: lab:slo_burn_rate:5m
+        expr: lab:slo_error_ratio:5m / 0.001
+      - record: lab:slo_availability:5m
+        expr: 1 - lab:slo_error_ratio:5m
+      - record: lab:slo_budget_remaining_percent:5m
+        expr: 100 * (1 - lab:slo_burn_rate:5m)
+      - alert: SLOFastBurn
+        expr: |
+          (lab:slo_burn_rate:5m > 10)
+          and (lab:slo_burn_rate:1m > 10)
+          and (lab:slo_eligible_requests:1m >= 5)
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: Request error budget is burning over 10x in both lab windows

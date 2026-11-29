@@ -34,10 +34,13 @@ for service in starter studio grafana inventory; do
 done
 docker compose up -d --no-build --pull never
 python3 scripts/integration-observability.py healthy
+python3 scripts/integration-observability.py slo-empty
 python3 scripts/generate_traffic.py healthy --count 12
+python3 scripts/integration-observability.py slo-healthy
 python3 scripts/generate_traffic.py failure --count 12
 python3 scripts/generate_traffic.py slow --count 6
 python3 scripts/integration-observability.py metrics
+python3 scripts/integration-observability.py slo-burn
 # Verify each hop without publishing Loki or Alloy ports or pushing fake logs.
 docker compose exec -T alloy sh -ec 'id; test -r /var/log/observability/workload.jsonl; test -s /var/log/observability/workload.jsonl; wc -l /var/log/observability/workload.jsonl'
 docker compose exec -T starter python3 - < scripts/verify-log-hops.py

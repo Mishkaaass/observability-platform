@@ -195,6 +195,7 @@ def home(view: View = "all"):
         '<nav><a href="/?view=all">All requests</a>'
         '<a href="/?view=errors">HTTP 503</a><a href="/?view=slow">Slow requests</a>'
         '<a href="http://127.0.0.1:13000/d/observability-overview">RED metrics</a>'
+        '<a href="http://127.0.0.1:13000/d/observability-slo">SLO / Budget</a>'
         '<a href="http://127.0.0.1:19093/">Alerts</a></nav>'
         f"<section><p>{html.escape(notice)}</p><table><thead><tr>"
         "<th>UTC time</th><th>Route</th><th>HTTP status</th>"

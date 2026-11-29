@@ -1,0 +1,223 @@
+{
+  "uid": "observability-slo",
+  "title": "Observability Lab - SLO and Error Budget",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Request availability (%)",
+      "description": "99.9% target; short 5m learning window; no data is unknown.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "workload-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * lab:slo_availability:5m",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "workload-prometheus"
+          },
+          "legendFormat": "Request availability (%)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Error budget remaining (%)",
+      "description": "100% means no budget spent; negative means exceeded. Not clamped.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "workload-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "lab:slo_budget_remaining_percent:5m",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "workload-prometheus"
+          },
+          "legendFormat": "Error budget remaining (%)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Burn rate - 5m",
+      "description": "1x consumes budget at the allowed rate.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "workload-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "lab:slo_burn_rate:5m",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "workload-prometheus"
+          },
+          "legendFormat": "Burn rate - 5m"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Burn rate - 1m",
+      "description": "Short confirmation window; alert requires both rates above 10x.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "workload-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "lab:slo_burn_rate:1m",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "workload-prometheus"
+          },
+          "legendFormat": "Burn rate - 1m"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Eligible completed requests (5m)",
+      "description": "Estimated increase in 2xx and 5xx counters; 4xx excluded.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "workload-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "lab:slo_eligible_requests:5m",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "workload-prometheus"
+          },
+          "legendFormat": "Eligible completed requests (5m)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Workload scrape status",
+      "description": "Separate availability signal; a failed scrape is not successful traffic.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "workload-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"workload\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "workload-prometheus"
+          },
+          "legendFormat": "Workload scrape status"
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "local-lab",
+    "sre",
+    "slo"
+  ]
+}
