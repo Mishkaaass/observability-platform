@@ -49,3 +49,41 @@ References:
 - https://github.com/grafana/tempo/releases
 
 Do not represent this branch as a completed Phase 3 or a release.
+
+
+## Integration candidate
+
+The next implementation adds a separate inventory container, opt-in explicit SDK
+export over OTLP HTTP to Alloy, Alloy batch forwarding over OTLP gRPC to Tempo,
+and a Grafana Tempo datasource. The same locally generated trace ID is written
+to the sanitized order log field, never used as a metric or stream label.
+
+The trace receiver, Tempo and inventory have no published host ports. The
+inventory and Tempo are on a dedicated internal Docker network. The workload
+image still disables the exercise by default. Export queues and request
+timeouts are bounded. Export is best effort; no external production data.
+
+Tempo candidate: `grafana/tempo:main-a027d18-2496-1@sha256:0e358febb9558012fa28dc88c79cf97fbce6dc405aa6bb1cf6c8197ce6f9f6c6`.
+This is an upstream development snapshot, not a stable release. Its source
+commit is a027d18b06b0674a2e115692062471ed23972a9b (Go x/net v0.63.0);
+see the [registry index](https://hub.docker.com/layers/grafana/tempo/main-a027d18-2496-1/images/sha256-8cd397aa96fe89d0774ca69c920321d4059c51a03f7019c5ebabde8cb81e3b4b).
+Do not run it on the host until the actual six-image scan and integration pass.
+
+The verifier makes three real requests, expects two different service resources
+and all four linked spans, checks HTTP 200/503 and slow operation duration,
+and looks up the exact same generated trace ID in Loki via Grafana. Unit tests
+do not replace this integration test.
+
+Once the phase is verified, from an isolated clone running the lab:
+
+```bash
+curl --noproxy '*' -fsS http://127.0.0.1:18000/lab/order/slow
+python3 scripts/verify-traces.py
+```
+
+Copy the returned trace_id into Grafana Explore using the Tempo datasource.
+The longest child operation identifies the simulated inventory bottleneck.
+Then search the same trace ID in Loki. Trace duration is measured, not assigned
+a fabricated value. The controlled slow operation waits approximately 350ms.
+
+No stable release claim until this entire integration passes.

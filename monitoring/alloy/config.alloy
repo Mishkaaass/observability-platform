@@ -27,3 +27,29 @@ loki.write "local" {
     batch_wait = "1s"
   }
 }
+
+// Receive explicit SDK traces only on the container network.
+otelcol.receiver.otlp "workload_traces" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    traces = [otelcol.processor.batch.workload_traces.input]
+  }
+}
+otelcol.processor.batch "workload_traces" {
+  timeout = "1s"
+  send_batch_size = 64
+  send_batch_max_size = 128
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+    tls {
+      insecure = true
+    }
+  }
+}

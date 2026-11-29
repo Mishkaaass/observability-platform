@@ -10,7 +10,7 @@ receiver, Kubernetes cluster or production account is needed.
 
 [![CI/CD](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-**Status:** Phase 1 metrics/alerting passed all seven required checks and real Docker integration in [PR #5](https://github.com/Mishkaaass/observability-platform/pull/5). Phase 2 adds real centralized logs, subject to its own CI evidence. OpenTelemetry and Tempo are planned next. This is not a final release.
+**Status:** Phase 1 metrics/alerting passed all seven required checks and real Docker integration in [PR #5](https://github.com/Mishkaaass/observability-platform/pull/5). Phase 2 adds real centralized logs, subject to its own CI evidence. Phase 3 adds candidate OpenTelemetry/Tempo integration in a separate review increment. See [tracing design](docs/TRACING_DESIGN.md). No final release claim until all phases are verified.
 
 ## Learn by doing
 

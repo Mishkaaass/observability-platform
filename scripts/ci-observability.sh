@@ -11,7 +11,7 @@ cleanup() {
   if (( rc != 0 )); then
     echo '==== Disposable synthetic lab diagnostic (no external data) ===='
     docker compose ps -a || true
-    docker compose logs --no-color --tail=60 loki alloy grafana starter || true
+    docker compose logs --no-color --tail=60 loki alloy grafana starter inventory tempo || true
   fi
   docker compose down -v --remove-orphans || {
     if (( rc == 0 )); then rc=1; fi
@@ -35,6 +35,7 @@ python3 scripts/integration-observability.py metrics
 docker compose exec -T alloy sh -ec 'id; test -r /var/log/observability/workload.jsonl; test -s /var/log/observability/workload.jsonl; wc -l /var/log/observability/workload.jsonl'
 docker compose exec -T starter python3 - < scripts/verify-log-hops.py
 python3 scripts/integration-observability.py logs
+python3 scripts/verify-traces.py
 docker compose stop starter
 python3 scripts/integration-observability.py down
 docker compose start starter

@@ -11,6 +11,8 @@ services:
     environment:
       LAB_INCIDENTS: "1"
       LAB_LOG_FILE: "1"
+      LAB_TRACING: "1"
+    networks: [default, trace-backend]
     volumes:
       - workload-logs:/var/log/observability
     ports:
@@ -70,8 +72,9 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=16m
   grafana:
-    image: grafana/grafana:13.2.7-slim@sha256:54d236dc16b4be398c730f7dc2898758318decca6acd99ddade32108a39013e0
+    image: grafana/grafana:13.3@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     user: "472:0"
+    networks: [default, trace-backend]
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
@@ -79,7 +82,7 @@ services:
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
       GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
       GF_SECURITY_DISABLE_GRAVATAR: "true"
-      GF_SECURITY_DATA_SOURCE_PROXY_WHITELIST: "prometheus:9090 loki:3100"
+      GF_SECURITY_DATA_SOURCE_PROXY_WHITELIST: "prometheus:9090 loki:3100 tempo:3200"
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_USERS_ALLOW_ORG_CREATE: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
@@ -121,6 +124,7 @@ services:
   alloy:
     image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
     user: "473:473"
+    networks: [default, trace-backend]
     group_add: ["10001"]
     depends_on:
       starter:
@@ -152,7 +156,47 @@ services:
     mem_limit: 512m
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=32m
+  inventory:
+    build:
+      context: .
+    command: ["uvicorn", "app.inventory:app", "--host", "0.0.0.0", "--port", "8001", "--no-server-header", "--no-access-log", "--no-proxy-headers"]
+    environment:
+      LAB_TRACING: "1"
+    networks: [trace-backend]
+    logging: *local-logging
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 384m
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/ready', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  tempo:
+    image: grafana/tempo:main-a027d18-2496-1@sha256:0e358febb9558012fa28dc88c79cf97fbce6dc405aa6bb1cf6c8197ce6f9f6c6
+    user: "10001:10001"
+    command: ["-target=all", "-config.file=/etc/tempo/tempo.yml"]
+    networks: [trace-backend]
+    volumes:
+      - ./monitoring/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo
+    logging: *local-logging
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    mem_limit: 768m
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
+networks:
+  trace-backend:
+    internal: true
 volumes:
+  tempo-data: {}
   workload-logs: {}
   loki-data: {}
   alloy-data: {}

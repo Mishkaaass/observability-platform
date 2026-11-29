@@ -8,6 +8,7 @@ import sys
 import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from typing import Literal
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -16,10 +17,13 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app.trace_flow import MODES, order_trace
+from app.trace_runtime import make_provider
 from app.workload_logs import make_file_handler
 
 # Finite labels: never use user-provided paths, query strings or payloads.
-ROUTES = {"/api/status", "/api/validate", "/lab/slow", "/lab/fail"}
+ROUTES = {"/api/status", "/api/validate", "/lab/slow", "/lab/fail", "/lab/order"}
+ORDER_PATHS = frozenset(f"/lab/order/{mode}" for mode in MODES)
 REQUESTS = Counter(
     "obs_http_requests_total", "Completed workload requests", ["route", "status"]
 )
@@ -48,12 +52,20 @@ if not LOGGER.handlers:
 async def lifespan(_app: FastAPI):
     # Fixed path in a dedicated volume, never a user-supplied file name.
     file_handler = None
+    provider = None
+    _app.state.lab_tracer = None
     if os.getenv("LAB_LOG_FILE") == "1":
         file_handler = make_file_handler()
         LOGGER.addHandler(file_handler)
     try:
+        if os.getenv("LAB_TRACING") == "1":
+            provider = make_provider("orders")
+            _app.state.lab_tracer = provider.get_tracer("orders-lab")
         yield
     finally:
+        if provider is not None:
+            provider.shutdown()
+        _app.state.lab_tracer = None
         if file_handler is not None:
             LOGGER.removeHandler(file_handler)
             file_handler.close()
@@ -68,27 +80,30 @@ app.add_middleware(
 )
 
 
-def record_workload(route: str, status: int, started: float) -> None:
+def record_workload(
+    route: str, status: int, started: float, trace_id: str | None = None
+) -> None:
     duration = time.perf_counter() - started
     group = f"{status // 100}xx"
     REQUESTS.labels(route=route, status=group).inc()
     DURATION.labels(route=route).observe(duration)
-    LOGGER.info(
-        json.dumps(
-            {
-                "timestamp": datetime.now(UTC).isoformat(timespec="milliseconds"),
-                "event": "workload_request",
-                "route": route,
-                "status": status,
-                "duration_ms": round(duration * 1000, 3),
-            }
-        )
-    )
+    event = {
+        "timestamp": datetime.now(UTC).isoformat(timespec="milliseconds"),
+        "event": "workload_request",
+        "route": route,
+        "status": status,
+        "duration_ms": round(duration * 1000, 3),
+    }
+    if trace_id:
+        event["trace_id"] = trace_id
+    LOGGER.info(json.dumps(event))
 
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     route = request.url.path
+    if route in ORDER_PATHS:
+        route = "/lab/order"
     started = time.perf_counter()
     try:
         response = await call_next(request)
@@ -97,7 +112,9 @@ async def security_headers(request: Request, call_next):
             record_workload(route, 500, started)
         raise
     if route in ROUTES:
-        record_workload(route, response.status_code, started)
+        record_workload(
+            route, response.status_code, started, getattr(request.state, "trace_id", None)
+        )
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -171,3 +188,17 @@ async def fail():
     if os.getenv("LAB_INCIDENTS") != "1":
         return JSONResponse({"detail": "not found"}, status_code=404)
     return JSONResponse({"status": "simulated failure"}, status_code=503)
+
+@app.get("/lab/order/{mode}", include_in_schema=False)
+def lab_order(mode: Literal["healthy", "slow", "failure"], request: Request):
+    tracer = getattr(request.app.state, "lab_tracer", None)
+    if os.getenv("LAB_INCIDENTS") != "1" or os.getenv("LAB_TRACING") != "1":
+        return JSONResponse({"detail": "not found"}, status_code=404)
+    if tracer is None:
+        return JSONResponse({"detail": "tracing unavailable"}, status_code=503)
+    status, trace_id = order_trace(tracer, mode)
+    request.state.trace_id = trace_id
+    return JSONResponse(
+        {"status": "ok" if status == 200 else "failed", "trace_id": trace_id},
+        status_code=status,
+    )

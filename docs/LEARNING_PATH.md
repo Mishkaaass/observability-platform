@@ -183,7 +183,12 @@ application file -> collector read permission -> internal Loki readiness and
 query -> Grafana datasource proxy. CI now captures bounded synthetic-stack
 diagnostics on failure before deleting its disposable project. Retry queries
 keep a fixed start time so events do not disappear during the retry window.
-The failure's exact root cause must be confirmed by runtime evidence.
+The next run proved that 30 app events were written and a real 503 was
+retrievable directly from Loki. Grafana alone returned HTTP 404. Its slim
+image omitted bundled datasource plugins. We chose a digest-pinned full image
+candidate and added a real Grafana-to-Prometheus query to catch the same issue
+for metrics. Both actual query paths must pass; a dashboard JSON existing is
+not proof that its panels work.
 
 **Security:** the collector only receives a read-only dedicated volume,
 not the Docker daemon or host logs. Loki is not exposed directly. The
@@ -195,7 +200,19 @@ Vendor configuration references:
 - https://grafana.com/docs/loki/latest/configure/examples/configuration-examples/
 - https://grafana.com/docs/loki/latest/operations/storage/retention/
 
-## 7. Next: traces and SLOs
+## 7. Distributed tracing: where was time spent?
+
+The staged implementation splits the order exercise into an Orders API and
+an internal Inventory API. OpenTelemetry creates spans for both. A traceparent
+header links the outgoing request to the incoming operation. Alloy collects
+the spans and Tempo stores the trace. Grafana queries the trace; a log field
+with the same trace ID links the two signals.
+
+Read [TRACING_DESIGN.md](TRACING_DESIGN.md) for the candidate architecture,
+verification commands, data boundaries and security tradeoffs. This phase is
+not verified until its own CI and both previous integrations are green.
+
+## 8. Next: SLOs
 
 - **Traces (OpenTelemetry + Tempo):** connect request processing across
   services by trace ID and spans to locate latency and failure.

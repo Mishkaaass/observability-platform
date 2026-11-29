@@ -39,6 +39,17 @@ Loki's configured 24h retention and ingestion limits do not guarantee an
 absolute disk bound, and file rotation or a collector outage can lose events.
 Do not use this lab for sensitive or production logs.
 
+## Trace boundary (candidate)
+
+Only the isolated lab enables the order exercise and SDK export. The target is
+fixed to the internal inventory hostname; no user-selected URL or raw request
+content enters telemetry. The entrypoint starts a fresh trace, carries only
+trace context to inventory, and records the generated ID in a log field rather
+than an indexed label. Inventory and Tempo are internal-network-only; Alloy
+and Grafana have no new host ports. Bounded request and export timeouts and
+queue sizes limit resources. These are local trusted-network services, not a
+production authentication or durable telemetry design.
+
 ## CI/CD
 
 SHA-pinned actions, read-only CI permissions, Gitleaks, pip-audit, Ruff, Bandit,

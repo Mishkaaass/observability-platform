@@ -1,7 +1,7 @@
 """Explicit span boundaries and W3C propagation for the isolated order lab.
 
 No external destinations, request bodies, user IDs, or caller-selected hosts.
-The collector/exporter is configured in a later integration change.
+Only the fixed local inventory target is permitted.
 """
 
 import http.client
