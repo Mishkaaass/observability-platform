@@ -10,7 +10,7 @@ receiver, Kubernetes cluster or production account is needed.
 
 [![CI/CD](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-**Status:** Phase 1 metrics/alerting passed all seven required checks and real Docker integration in [PR #5](https://github.com/Mishkaaass/observability-platform/pull/5). Phase 2 adds centralized logs and SRE Studio, subject to its own CI evidence. OpenTelemetry and Tempo are planned next. This is not a final release.
+**Status:** Phase 1 metrics/alerting passed all seven required checks and real Docker integration in [PR #5](https://github.com/Mishkaaass/observability-platform/pull/5). Phase 2 adds centralized logs and SRE Studio, subject to its own CI evidence. Phase 3 candidate adds OpenTelemetry, Tempo and trace correlation. This is not a final release.
 
 ## Learn by doing
 
@@ -207,3 +207,7 @@ MIT licensed. No production or zero-vulnerability claim.
 ### Why curated Grafana?
 
 The full Grafana candidate failed the fixable-HIGH gate on bundled plugins including Loki and Tempo. A two-stage Dockerfile copies only the original Prometheus plugin into a pinned slim image. The final runtime image is scanned and actual datasource queries are tested. Native Grafana Loki/Tempo integration is deferred until fixed plugins are verified. SRE Studio uses real Loki events through fixed queries, with no unsigned-plugin or vulnerability exception. See [image review](docs/IMAGE_SOURCES.md) and [future examples](docs/future/README.md).
+
+## Phase 3 candidate — follow an order
+
+See [tracing design](docs/TRACING_DESIGN.md). After this candidate passes CI, `python3 scripts/verify-traces.py` verifies real two-service traces and matching Loki events. The read-only Studio links each log to its trace; Grafana remains the Prometheus metrics UI.

@@ -59,3 +59,7 @@ Git files.
 No public release until real CI/CD and local demo evidence have been reviewed.
 Report vulnerabilities privately to the repository owner; do not post credentials
 or raw sensitive logs in issues.
+
+## Trace viewer candidate
+
+Inventory and Tempo have no host ports. Trace lookup accepts only a nonzero 32-hex ID and a fixed internal endpoint; responses contain only the known operations, identifiers, durations and status. Raw attributes are excluded. No arbitrary network target or indexed trace ID.

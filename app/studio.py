@@ -14,6 +14,8 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app.studio_traces import router as trace_router
+
 View = Literal["all", "errors", "slow"]
 QUERIES = {
     "all": '{service="workload"} | json',
@@ -34,6 +36,7 @@ STORE_ERRORS = (
     http.client.HTTPException,
 )
 app = FastAPI(title="SRE Studio", docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(trace_router)
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
 )
@@ -171,12 +174,16 @@ def home(view: View = "all"):
         notice = "Loki is unavailable. This is not a healthy/empty-data result."
     rows = []
     for event in events:
+        trace_id = event.get("trace_id")
+        trace_link = "-"
+        if trace_id and TRACE_ID.fullmatch(trace_id):
+            trace_link = f'<a href="/trace/{trace_id}">{trace_id}</a>'
         cells = [
             html.escape(event["timestamp"]),
             html.escape(event["route"]),
             str(event["status"]),
             f"{event['duration_ms']:.2f}",
-            html.escape(event.get("trace_id", "-")),
+            trace_link,
         ]
         rows.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>")
     return HTMLResponse(

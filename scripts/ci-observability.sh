@@ -11,7 +11,7 @@ cleanup() {
   if (( rc != 0 )); then
     echo '==== Disposable synthetic lab diagnostic (no external data) ===='
     docker compose ps -a || true
-    docker compose logs --no-color --tail=60 loki alloy grafana starter studio || true
+    docker compose logs --no-color --tail=60 loki alloy grafana starter studio inventory tempo || true
   fi
   docker compose down -v --remove-orphans || {
     if (( rc == 0 )); then rc=1; fi
@@ -26,8 +26,8 @@ docker compose run --rm --no-deps --entrypoint /bin/amtool alertmanager check-co
 docker compose run --rm --no-deps loki -config.file=/etc/loki/local-config.yaml -verify-config=true
 docker compose run --rm --no-deps alloy validate /etc/alloy/config.alloy
 # Build and scan the actual runtime images before starting any of them.
-docker compose build starter studio grafana
-for service in starter studio grafana; do
+docker compose build starter studio grafana inventory
+for service in starter studio grafana inventory; do
   image="$(docker image inspect "$COMPOSE_PROJECT_NAME-$service" --format '{{.Id}}')"
   test -n "$image"
   sh scripts/scan-image.sh "$image"
@@ -42,6 +42,7 @@ python3 scripts/integration-observability.py metrics
 docker compose exec -T alloy sh -ec 'id; test -r /var/log/observability/workload.jsonl; test -s /var/log/observability/workload.jsonl; wc -l /var/log/observability/workload.jsonl'
 docker compose exec -T starter python3 - < scripts/verify-log-hops.py
 python3 scripts/integration-observability.py logs
+python3 scripts/verify-traces.py
 docker compose stop starter
 python3 scripts/integration-observability.py down
 docker compose start starter
