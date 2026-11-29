@@ -50,6 +50,10 @@ def scalar(expr):
     return float(results[0]["value"][1]) if len(results) == 1 else None
 
 
+def studio_snapshot():
+    return get(18003, "/api/overview")
+
+
 def slo_alert():
     return any(
         alert["labels"].get("alertname") == "SLOFastBurn"
@@ -144,6 +148,11 @@ def main():
             "No SLI evidence before workload traffic",
             lambda: not prom("lab:slo_availability:5m"),
         )
+        poll(
+            "Studio distinguishes no traffic from healthy traffic",
+            lambda: studio_snapshot()["metrics"]["scrape_up"] == 1
+            and studio_snapshot()["metrics"]["availability"] is None,
+        )
     elif stage == "slo-healthy":
         poll(
             "Healthy traffic has 100% availability and unused budget",
@@ -158,6 +167,13 @@ def main():
         )
         poll("Grafana queries actual SLO recording rule", grafana_slo)
         poll("Alertmanager received firing SLOFastBurn", slo_alert)
+        poll(
+            "Studio correlates exhausted budget and active burn alert",
+            lambda: (
+                (studio_snapshot()["metrics"]["budget_remaining_percent"] or 0) < 0
+                and "SLOFastBurn" in studio_snapshot()["active_alerts"]
+            ),
+        )
     elif stage == "metrics":
         poll(
             "Prometheus ingested real request counter",
@@ -195,9 +211,20 @@ def main():
     elif stage == "down":
         poll("Prometheus sees failed scrape", lambda: scalar('up{job="workload"}') == 0)
         poll("Alertmanager received firing WorkloadDown", workload_alert)
+        poll(
+            "Studio identifies the outage without claiming request availability",
+            lambda: studio_snapshot()["metrics"]["scrape_up"] == 0
+            and studio_snapshot()["metrics"]["availability"] is None
+            and "WorkloadDown" in studio_snapshot()["active_alerts"],
+        )
     else:
         poll("Prometheus sees recovery", lambda: scalar('up{job="workload"}') == 1)
         poll("Alertmanager cleared WorkloadDown", lambda: not workload_alert())
+        poll(
+            "Studio sees recovered scrape and cleared outage alert",
+            lambda: studio_snapshot()["metrics"]["scrape_up"] == 1
+            and "WorkloadDown" not in studio_snapshot()["active_alerts"],
+        )
 
 
 if __name__ == "__main__":

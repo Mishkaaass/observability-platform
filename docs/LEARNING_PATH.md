@@ -229,3 +229,13 @@ completed requests. Grafana renders a separate dashboard; Alertmanager tracks
 multiwindow fast burn. See [SLO design and drill](SLO_DESIGN.md) for the policy,
 commands, no-data semantics and CI verification. A short lab window is not a
 monthly production SLA.
+
+## Phase 5 — SRE Studio overview
+
+Start at http://127.0.0.1:18003/overview . Refresh the read-only snapshot,
+compare the scrape state and request availability, then inspect active alerts.
+Open Grafana for time series; follow the logs view and trace IDs for the
+individual requests. The Studio queries fixed internal Prometheus and
+Alertmanager APIs and does not replace the underlying tools. No data and
+backend errors are separate states. CI must observe the real outage and
+recovery through this interface; unit fixtures only test parsing and rendering.

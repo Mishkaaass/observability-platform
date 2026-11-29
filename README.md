@@ -10,7 +10,7 @@ receiver, Kubernetes cluster or production account is needed.
 
 [![CI/CD](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-**Status:** Phase 1 metrics/alerting passed all seven required checks and real Docker integration in [PR #5](https://github.com/Mishkaaass/observability-platform/pull/5). Phase 2 adds centralized logs and SRE Studio, subject to its own CI evidence. Phase 3 adds OpenTelemetry, Tempo and trace correlation. Phase 4 adds SLO recording rules and a separate Grafana budget dashboard; both require their own CI evidence. This is not a final release.
+**Status:** Phase 1 metrics/alerting passed all seven required checks and real Docker integration in [PR #5](https://github.com/Mishkaaass/observability-platform/pull/5). Phase 2 adds centralized logs and SRE Studio, subject to its own CI evidence. Phase 3 adds OpenTelemetry, Tempo and trace correlation. Phase 4 adds SLO recording rules and a separate Grafana budget dashboard. Phase 5 adds a unified read-only Studio overview. Each requires its own CI evidence. This is not a final release.
 
 ## Learn by doing
 
@@ -78,6 +78,7 @@ docker compose ps
 | http://127.0.0.1:18000/ | Workload and `/health`, `/ready`, `/metrics` |
 | http://127.0.0.1:13000/d/observability-overview | Provisioned Grafana dashboard |
 | http://127.0.0.1:13000/d/observability-slo | SLO and error budget dashboard |
+| http://127.0.0.1:18003/overview | SRE Studio live metrics, budget and active alerts |
 | http://127.0.0.1:18003/ | SRE Studio: real Loki logs and filters |
 | http://127.0.0.1:19090/targets | Prometheus workload target |
 | http://127.0.0.1:19093/ | Alertmanager firing alerts |

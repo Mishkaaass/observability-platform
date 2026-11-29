@@ -63,3 +63,12 @@ or raw sensitive logs in issues.
 ## Trace viewer candidate
 
 Inventory and Tempo have no host ports. Trace lookup accepts only a nonzero 32-hex ID and a fixed internal endpoint; responses contain only the known operations, identifiers, durations and status. Raw attributes are excluded. No arbitrary network target or indexed trace ID.
+
+## Studio overview boundary
+
+The overview uses only fixed internal Prometheus and Alertmanager GET requests,
+three-second socket timeouts and 256 KB response limits. It returns allowlisted
+numeric metrics and known active lab alert names, not raw labels or annotations.
+No command execution, arbitrary queries, user-selected destinations or alert
+mutations. A backend error returns a partial snapshot with HTTP 503, not a
+healthy empty result. This remains a trusted local lab, not a tenant boundary.

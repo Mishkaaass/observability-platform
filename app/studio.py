@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app.studio_overview import router as overview_router
 from app.studio_traces import router as trace_router
 
 View = Literal["all", "errors", "slow"]
@@ -37,6 +38,7 @@ STORE_ERRORS = (
 )
 app = FastAPI(title="SRE Studio", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(trace_router)
+app.include_router(overview_router)
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
 )
@@ -192,7 +194,8 @@ def home(view: View = "all"):
         '<title>SRE Studio</title><link rel="stylesheet" href="/style.css">'
         "<main><h1>SRE Studio — Centralized Logs</h1>"
         "<p>Real workload events from Alloy and Loki. Read-only local lab.</p>"
-        '<nav><a href="/?view=all">All requests</a>'
+        '<nav><a href="/overview">Live overview</a>'
+        '<a href="/?view=all">All requests</a>'
         '<a href="/?view=errors">HTTP 503</a><a href="/?view=slow">Slow requests</a>'
         '<a href="http://127.0.0.1:13000/d/observability-overview">RED metrics</a>'
         '<a href="http://127.0.0.1:13000/d/observability-slo">SLO / Budget</a>'
