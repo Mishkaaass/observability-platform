@@ -147,14 +147,18 @@ def main():
     elif stage == "slo-healthy":
         poll(
             "Healthy traffic has 100% availability and unused budget",
-            lambda: scalar("lab:slo_availability:5m") == 1
-            and scalar("lab:slo_budget_remaining_percent:5m") == 100,
+            lambda: (
+                scalar("lab:slo_availability:5m") == 1
+                and scalar("lab:slo_budget_remaining_percent:5m") == 100
+            ),
         )
     elif stage == "slo-burn":
         poll(
             "Real failure traffic exceeds the error budget",
-            lambda: (scalar("lab:slo_burn_rate:5m") or 0) > 10
-            and (scalar("lab:slo_budget_remaining_percent:5m") or 0) < 0,
+            lambda: (
+                (scalar("lab:slo_burn_rate:5m") or 0) > 10
+                and (scalar("lab:slo_budget_remaining_percent:5m") or 0) < 0
+            ),
         )
         poll("Grafana queries actual SLO recording rule", grafana_slo)
         poll("Alertmanager received firing SLOFastBurn", slo_alert)
