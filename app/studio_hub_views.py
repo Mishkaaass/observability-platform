@@ -1,0 +1,610 @@
+"""Small escaped HTML components for the local Control Center."""
+
+import html
+from datetime import UTC, datetime
+from urllib.parse import urlencode
+
+from app import studio_hub_metrics as charts
+from app.studio_learning_content import MISSIONS, QUESTIONS
+
+NAV = (
+    ("overview", "Overview", "grid"),
+    ("metrics", "Metrics & SLO", "chart"),
+    ("alerts", "Alerts", "bell"),
+    ("logs", "Request logs", "list"),
+    ("traces", "Request traces", "trace"),
+    ("learn", "Guided lab", "book"),
+    ("quiz", "Knowledge check", "check"),
+    ("tools", "Tool reference", "tool"),
+)
+ICONS = {
+    "grid": '<rect x="3" y="3" width="7" height="7" rx="1"/>'
+    '<rect x="14" y="3" width="7" height="7" rx="1"/>'
+    '<rect x="3" y="14" width="7" height="7" rx="1"/>'
+    '<rect x="14" y="14" width="7" height="7" rx="1"/>',
+    "chart": '<path d="M3 3v18h18M6 15l5-5 4 3 6-8"/>',
+    "bell": '<path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 21h4"/>',
+    "list": '<path d="M5 5h14M5 10h14M5 15h14M5 20h10"/>',
+    "trace": '<circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/>'
+    '<path d="M7 5h6v14h4M13 12H5v6"/>',
+    "book": '<path d="M3 5h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 7v15"/>',
+    "check": '<rect x="4" y="3" width="16" height="18" rx="2"/>'
+    '<path d="m8 12 3 3 5-6"/>',
+    "tool": '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 3"/>',
+    "refresh": '<path d="M20 7v5h-5M20 12a8 8 0 1 0-2 5"/>',
+    "arrow": '<path d="M5 12h14m-5-5 5 5-5 5"/>',
+}
+PANEL_COPY = {
+    "rate": ("Traffic", "How many requests per second reach the API?"),
+    "errors": ("Server errors", "What share of requests fail on the server?"),
+    "latency": (
+        "Response time (p95)",
+        "About 95% of requests finish within this time.",
+    ),
+    "availability": (
+        "Successful requests",
+        "Are eligible requests meeting the 99.9% goal?",
+    ),
+    "budget": ("Error budget left", "How much of the allowed failure rate remains?"),
+    "burn": ("Budget consumption", "How fast is the allowed failure rate being used?"),
+}
+ALERT_COPY = {
+    "WorkloadDown": (
+        "Service unreachable",
+        "Prometheus could not collect metrics from the Orders API.",
+        "Inspect the Orders container; restore it if this is your outage exercise.",
+        "overview",
+    ),
+    "HighErrorRate": (
+        "Too many server errors",
+        "A high fraction of recent requests returned server errors.",
+        "Open failed requests and look for the route that is returning HTTP 503.",
+        "logs",
+    ),
+    "SLOFastBurn": (
+        "Reliability target at risk",
+        "The permitted error rate is being consumed too quickly in both windows.",
+        "Inspect the SLO charts, then correlate failed requests with their traces.",
+        "metrics",
+    ),
+}
+
+
+def esc(value):
+    return html.escape(str(value), quote=True)
+
+
+def icon(name):
+    return (
+        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" '
+        'fill="none" stroke="currentColor" stroke-width="1.7" '
+        'stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + "</svg>"
+    )
+
+
+def url(**params):
+    return esc("/hub?" + urlencode(params)) if params else "/hub"
+
+
+def action(label, tab, style="secondary", **params):
+    href = url(tab=tab, **params)
+    return f'<a class="button {style}" href="{href}">{esc(label)}</a>'
+
+
+def pill(label, tone="neutral"):
+    return f'<span class="pill {tone}">{esc(label)}</span>'
+
+
+def number(value, unit="", scale=1):
+    if value is None:
+        return "No data"
+    return f"{value * scale:,.2f}{unit}"
+
+
+def panel(title, body, extra=""):
+    return (
+        f'<section class="panel"><div class="panel-head"><h2>{esc(title)}</h2>'
+        f"{extra}</div>{body}</section>"
+    )
+
+
+def empty(title, detail, link=""):
+    return f'<div class="empty"><h3>{esc(title)}</h3><p>{esc(detail)}</p>{link}</div>'
+
+
+def layout(current, content, refresh, now, partial):
+    links = []
+    for key, label, glyph in NAV:
+        if key in {"overview", "learn", "tools"}:
+            group = {
+                "overview": "WORKSPACE",
+                "learn": "LEARN",
+                "tools": "REFERENCE",
+            }[key]
+            links.append(f'<p class="nav-label">{group}</p>')
+        selected = ' aria-current="page"' if key == current else ""
+        links.append(
+            f'<a href="{url(tab=key)}"{selected}>{icon(glyph)}'
+            f"<span>{esc(label)}</span></a>"
+        )
+    navigation = "".join(links)
+    title = {key: label for key, label, _ in NAV}[current]
+    status = pill("Partial evidence", "warning") if partial else pill("Local lab")
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        f"<title>{esc(title)} | Observability Control Center</title>"
+        '<link rel="stylesheet" href="/hub.css"></head><body>'
+        '<a class="skip" href="#main">Skip to content</a><div class="shell">'
+        '<aside class="sidebar"><a href="/hub" class="brand">'
+        '<span class="brand-mark">O</span><span><strong>Observability</strong>'
+        "<small>Control Center</small></span></a>"
+        f'<nav aria-label="Workspace">{navigation}</nav>'
+        '<div class="side-foot"><span class="dot"></span>Local training environment'
+        "<small>Read-only telemetry · No cloud account</small></div></aside>"
+        '<div class="workspace"><header class="topbar">'
+        f'<div class="crumb">Workspace / <strong>{esc(title)}</strong></div>'
+        f'<div class="top-actions">{status}<time>{esc(now)}</time>'
+        f'<a class="button secondary" href="{refresh}">{icon("refresh")} Refresh</a>'
+        '</div></header><main id="main" tabindex="-1">'
+        f'<div class="page-title"><h1>{esc(title)}</h1></div>{content}'
+        "<footer>Local educational lab · Snapshot, not a streaming view · "
+        "No data is not proof of health.</footer></main></div></div></body></html>"
+    )
+
+
+def intro(text):
+    return f'<p class="intro">{esc(text)}</p>'
+
+
+def health_banner(snapshot):
+    values = snapshot["metrics"]
+    active = snapshot["active_alerts"]
+    if values is None or values["scrape_up"] is None:
+        label, tone = "Service state unknown", "warning"
+        detail = "Metrics are unavailable. Refresh or inspect the Prometheus service."
+    elif values["scrape_up"] == 0:
+        label, tone = "Orders API unreachable", "danger"
+        detail = "The latest scrape failed. Check Alerts to investigate the outage."
+    elif active is None:
+        label, tone = "Orders API reachable; alert state unknown", "warning"
+        detail = "Prometheus can reach the API, but Alertmanager is unavailable."
+    elif active or (
+        values["availability"] is not None and values["availability"] < 0.999
+    ):
+        label, tone = "Orders API reachable; investigate reliability", "warning"
+        detail = "Recent failures or active alerts require attention."
+    elif values["availability"] is None:
+        label, tone = "Orders API reachable; no request evidence", "neutral"
+        detail = "Generate traffic in the guided lab to measure request success."
+    else:
+        label, tone = "Orders API reachable; SLO met", "good"
+        detail = "The observed five-minute success ratio meets the teaching target."
+    return (
+        f'<div class="banner {tone}"><div>{pill(label, tone)}'
+        f"<p>{esc(detail)}</p></div>{action('View alerts', 'alerts')}</div>"
+    )
+
+
+def stat(label, value, caption, tone="neutral"):
+    return (
+        f'<article class="stat"><h3>{esc(label)}</h3>'
+        f'<strong class="stat-value {tone}">{esc(value)}</strong>'
+        f"<p>{esc(caption)}</p></article>"
+    )
+
+
+def summary_cards(snapshot):
+    m = snapshot["metrics"] or {}
+    active = snapshot["active_alerts"]
+    up = m.get("scrape_up")
+    availability = m.get("availability")
+    budget = m.get("budget_remaining_percent")
+    count = "Unknown" if active is None else str(len(active))
+    state = {0: "Down", 1: "Reachable", None: "Unknown"}[up]
+    reach_tone = {0: "danger", 1: "good", None: "neutral"}[up]
+    success_tone = "neutral"
+    if availability is not None and availability < 0.999:
+        success_tone = "warning"
+    budget_tone = "danger" if budget is not None and budget < 0 else "neutral"
+    cards = [
+        stat("Orders API", state, "Latest Prometheus scrape", reach_tone),
+        stat(
+            "Request success",
+            number(availability, "%", 100),
+            "Last 5 min · goal 99.9%",
+            success_tone,
+        ),
+        stat(
+            "Error budget",
+            number(budget, "%"),
+            "Remaining · below zero is exceeded",
+            budget_tone,
+        ),
+        stat(
+            "Active alerts",
+            count,
+            "Received by Alertmanager",
+            "warning" if active else "neutral",
+        ),
+    ]
+    return '<div class="stats">' + "".join(cards) + "</div>"
+
+
+def chart_cards(data, keys):
+    if data is None:
+        return empty("Grafana datasource unavailable", "No chart data is assumed.")
+    start, end = data["start"], data["end"]
+    cards = []
+    for key, _, unit, expr, _ in charts.PANELS:
+        if key not in keys:
+            continue
+        title, description = PANEL_COPY[key]
+        points = data["series"][key]
+        latest = points[-1][1] if points and points[-1][0] == end else None
+        value = number(latest, " " + unit)
+        graph = charts.chart_svg(points, start, end, unit=unit)
+        cards.append(
+            f'<article class="chart-card"><div class="chart-head"><h3>{esc(title)}</h3>'
+            f'<strong class="chart-value">{esc(value)}</strong></div>'
+            f"<p>{esc(description)}</p>{graph}"
+            '<details class="query"><summary>How is this measured?</summary>'
+            f"<pre>{esc(expr)}</pre></details></article>"
+        )
+    start_time = datetime.fromtimestamp(start, UTC).strftime("%H:%M")
+    end_time = datetime.fromtimestamp(end, UTC).strftime("%H:%M")
+    return (
+        f'<div class="range">Grafana / Prometheus · {start_time}–{end_time} UTC · '
+        '15-second samples</div><div class="chart-grid">' + "".join(cards) + "</div>"
+    )
+
+
+def dashboard(snapshot, data):
+    lead = intro("See whether the order service is working and what needs attention.")
+    start = (
+        '<div class="start-card"><div><h2>New to observability?</h2>'
+        "<p>Follow a real order, create a failure, find its cause and verify recovery. "
+        "Seven short exercises explain what each tool does.</p></div>"
+        f"{action('Start guided lab', 'learn', 'primary')}</div>"
+    )
+    metrics = chart_cards(data, {"rate", "errors", "latency"})
+    alerts = alert_cards(snapshot["active_alerts"])
+    return (
+        lead
+        + health_banner(snapshot)
+        + summary_cards(snapshot)
+        + start
+        + panel("Request performance", metrics, action("All metrics", "metrics"))
+        + panel("Active alerts", alerts, action("Investigate", "alerts"))
+    )
+
+
+def metric_screen(data):
+    red = chart_cards(data, {"rate", "errors", "latency"})
+    slo = chart_cards(data, {"availability", "budget", "burn"})
+    help_text = (
+        '<div class="hint"><strong>How to read this page</strong>'
+        "<p>Rate tells you how busy the service is. Errors tell you if requests "
+        "fail. Duration tells you how long customers wait. The SLO measures "
+        "successful eligible requests (2xx and 5xx) over five minutes. "
+        "A missing value means there is no evidence, not zero.</p></div>"
+    )
+    return (
+        intro("Measure traffic, failures, response time and reliability.")
+        + help_text
+        + panel("Traffic, errors and duration", red)
+        + panel("Reliability and error budget", slo)
+        + action("Generate traffic in the lab", "learn", lesson="metrics")
+    )
+
+
+def alert_cards(active):
+    if active is None:
+        return empty(
+            "Alertmanager unavailable", "Alert state is unknown. Refresh to retry."
+        )
+    if not active:
+        return empty(
+            "No active lab alerts", "This does not prove every request succeeds."
+        )
+    cards = []
+    for name in active:
+        title, detail, next_step, tab = ALERT_COPY[name]
+        params = {"view": "errors"} if tab == "logs" else {}
+        cards.append(
+            '<article class="alert-card"><div>'
+            f"{pill('Firing', 'warning')} <code>{esc(name)}</code>"
+            f"<h3>{esc(title)}</h3><p>{esc(detail)}</p>"
+            f"<p><strong>Next:</strong> {esc(next_step)}</p></div>"
+            f"{action('Investigate', tab, **params)}</article>"
+        )
+    return "".join(cards)
+
+
+def alert_screen(active):
+    return (
+        intro("Alerts are signals to investigate, not proof of a root cause.")
+        + panel("Current alerts from Alertmanager", alert_cards(active))
+        + '<div class="hint"><strong>Want to see a real outage?</strong>'
+        "<p>Run the controlled outage and recovery exercises in the local lab only.</p>"
+        + action("Outage exercise", "learn", lesson="outage")
+        + "</div>"
+    )
+
+
+def event_table(events, limit=200):
+    if events is None:
+        return empty("Loki unavailable", "Log evidence is unknown. Refresh to retry.")
+    if not events:
+        return empty(
+            "No matching requests in the last 15 minutes",
+            "Generate fresh traffic in the guided lab, then refresh.",
+            action("Open guided lab", "learn", lesson="errors"),
+        )
+    rows = []
+    for event in events[:limit]:
+        status = event["status"]
+        duration = event["duration_ms"]
+        tone = "danger" if status >= 500 else "warning" if duration > 300 else "good"
+        route = esc(event["route"])
+        stamp = datetime.fromisoformat(event["timestamp"]).astimezone(UTC)
+        time = esc(stamp.strftime("%H:%M:%S"))
+        trace_id = event.get("trace_id")
+        trace_link = "—"
+        if trace_id:
+            trace_link = (
+                f'<a title="{esc(trace_id)}" '
+                f'href="{url(tab="traces", trace_id=trace_id)}">'
+                f"Inspect trace {icon('arrow')}</a>"
+            )
+        rows.append(
+            f"<tr><td>{time}</td><td><code>{route}</code></td>"
+            f"<td>{pill(status, tone)}</td><td>{duration:,.1f} ms</td>"
+            f"<td>{trace_link}</td></tr>"
+        )
+    return (
+        f'<p class="muted">{min(limit, len(events))} of {len(events)} '
+        "matching events · last 15 min</p>"
+        '<div class="table-scroll"><table><thead><tr><th>Time (UTC)</th>'
+        "<th>Endpoint</th><th>Status</th><th>Duration</th><th>Investigation</th>"
+        "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>"
+    )
+
+
+def log_screen(events, view):
+    filters = []
+    for key, label in (
+        ("all", "All requests"),
+        ("errors", "Failed (503)"),
+        ("slow", "Slow (>300 ms)"),
+    ):
+        selected = ' aria-current="page"' if key == view else ""
+        href = url(tab="logs", view=key)
+        filters.append(f'<a href="{href}"{selected}>{esc(label)}</a>')
+    links = "".join(filters)
+    controls = f'<nav class="tabs" aria-label="Log filters">{links}</nav>'
+    return (
+        intro(
+            "Inspect individual requests recorded by Alloy and Loki. "
+            "Open a trace to see where time was spent."
+        )
+        + panel("Recent requests", controls + event_table(events))
+        + '<div class="hint"><strong>HTTP status</strong><p>200 means the request '
+        "succeeded. 503 means the server could not complete it. A successful "
+        "request can still be slow.</p></div>"
+    )
+
+
+def waterfall(data, trace_id):
+    spans = data["spans"]
+    if not spans:
+        return empty("No spans received", "Try again after telemetry is exported.")
+    start = min(span["start_ns"] for span in spans)
+    total = max((s["start_ns"] - start) / 1e6 + s["duration_ms"] for s in spans)
+    scale = max(total, 0.001)
+    rows = []
+    for span in spans:
+        offset = (span["start_ns"] - start) / 1e6
+        x = 500 * offset / scale
+        w = max(0.5, 500 * span["duration_ms"] / scale)
+        tone = "danger" if span["error"] else "good"
+        bar = (
+            '<svg viewBox="0 0 501 20" class="waterfall" aria-hidden="true">'
+            '<rect class="track" width="501" height="20" rx="4"/>'
+            f'<rect class="span-{tone}" x="{x:.2f}" y="3" width="{w:.2f}" '
+            'height="14" rx="3"/></svg>'
+        )
+        rows.append(
+            f"<tr><td><strong>{esc(span['name'])}</strong>"
+            f"<small>{esc(span['service'])}</small></td>"
+            f"<td>{span['duration_ms']:,.1f} ms</td>"
+            f"<td>{pill(span['http_status'], tone)}</td><td>{bar}</td></tr>"
+        )
+    header = (
+        '<div class="trace-meta">'
+        f"<div><span>Observed duration</span><strong>{total:,.1f} ms</strong></div>"
+        f"<div><span>Spans received</span><strong>{len(spans)} / 4</strong></div>"
+        f"<div><span>Trace ID</span><code>{esc(trace_id)}</code></div></div>"
+    )
+    return (
+        header + '<div class="table-scroll"><table><thead><tr><th>Operation</th>'
+        "<th>Duration</th><th>HTTP</th><th>Relative timeline</th>"
+        "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>"
+        '<p class="muted">Bars overlap because parent spans include child work. '
+        "Do not add all durations together. Inspect inventory.check for the "
+        "simulated slow inventory operation.</p>"
+    )
+
+
+def trace_screen(data, trace_id, notice, events):
+    detail = empty("Select a trace", notice)
+    if data is not None:
+        detail = waterfall(data, trace_id)
+    return (
+        intro("Follow one order across Orders and Inventory using its trace ID.")
+        + panel("Request timeline", detail, action("All request logs", "logs"))
+        + panel("Recent slow requests", event_table(events, 20))
+        + '<div class="hint"><strong>Why traces?</strong><p>Logs show an event. '
+        "A trace shows how its operations are related across services.</p></div>"
+    )
+
+
+def step_nav(items, active, tab, param):
+    links = []
+    for index, (key, label) in enumerate(items, 1):
+        current = ' aria-current="step"' if key == active else ""
+        href = url(tab=tab, **{param: key})
+        links.append(
+            f'<a href="{href}"{current}><span class="step-number">{index:02d}</span>'
+            f"<span>{esc(label)}</span></a>"
+        )
+    navigation = "".join(links)
+    return f'<nav class="step-nav" aria-label="Lesson navigation">{navigation}</nav>'
+
+
+def lesson_screen(key, state):
+    index = next(i for i, m in enumerate(MISSIONS) if m[0] == key)
+    _, label, goal, why, command, observe = MISSIONS[index]
+    links = step_nav([(m[0], m[2]) for m in MISSIONS], key, "learn", "lesson")
+    status = ""
+    if state is not None:
+        tone = {"pass": "good", "pending": "warning", "unknown": "warning"}[state]
+        meaning = {
+            "pass": "Current telemetry supports this exercise.",
+            "pending": "Not observed yet. Generate traffic or wait for a scrape.",
+            "unknown": "An evidence source is unavailable. No success is assumed.",
+        }[state]
+        badge = pill("Evidence: " + state.upper(), tone)
+        status = f'<div class="feedback {tone}">{badge}<p>{esc(meaning)}</p></div>'
+    target = {
+        "metrics": "overview",
+        "errors": "logs",
+        "slow": "logs",
+        "traces": "traces",
+        "budget": "metrics",
+        "outage": "alerts",
+        "recovery": "overview",
+    }[key]
+    params = {"view": key} if key in {"errors", "slow"} else {}
+    if index < len(MISSIONS) - 1:
+        next_link = action(
+            "Next exercise", "learn", "primary", lesson=MISSIONS[index + 1][0]
+        )
+    else:
+        next_link = action("Take the knowledge check", "quiz", "primary")
+    prev = action("Previous", "learn", lesson=MISSIONS[index - 1][0]) if index else ""
+    caution = ""
+    if key == "outage":
+        caution = (
+            '<div class="hint warning"><strong>Local lab only.</strong>'
+            "<p>Stopping starter interrupts the Orders API. Restore immediately with "
+            "<code>docker compose start starter</code> even if a check fails.</p></div>"
+        )
+    content = (
+        f'<p class="eyebrow">EXERCISE {index + 1} OF {len(MISSIONS)} · '
+        f"{esc(label.split(' / ')[-1])}</p>"
+        f"<h2>{esc(goal)}</h2><h3>1. Understand</h3><p>{esc(why)}</p>"
+        f"{caution}<h3>2. Try it</h3><p>Run in the dedicated lab terminal.</p>"
+        f"<pre>{esc(command)}</pre>"
+        f"<h3>3. Observe</h3><p>{esc(observe)}</p>"
+        f"{action('Open relevant view', target, **params)}"
+        "<h3>4. Verify</h3><p>Check actual telemetry, not a simulated score.</p>"
+        f"{action('Check real evidence', 'learn', 'primary', mission=key)}{status}"
+        f'<div class="lesson-actions">{prev}{next_link}</div>'
+    )
+    return (
+        intro("Seven short exercises for a first-time engineer. Work at your own pace.")
+        + '<div class="learn-layout"><aside class="lesson-index"><h2>Learning path</h2>'
+        + links
+        + '</aside><article class="panel lesson">'
+        + content
+        + "</article></div>"
+        + '<p class="muted">Commands are never executed in the browser. On Windows '
+        "use py -3 instead of python3. Use your authorized local Docker access. "
+        "Evidence is current state, not saved progress.</p>"
+    )
+
+
+def quiz_screen(question, answer):
+    prompt, choices, correct, why = QUESTIONS[question - 1]
+    options = []
+    for index, choice in enumerate(choices, 1):
+        selected = ' aria-current="true"' if answer == index else ""
+        href = url(tab="quiz", question=question, answer=index)
+        options.append(
+            f'<a class="choice" href="{href}"{selected}>'
+            f'<span class="step-number">{chr(64 + index)}</span>{esc(choice)}</a>'
+        )
+    feedback = ""
+    if answer is not None:
+        right = answer - 1 == correct
+        tone = "good" if right else "warning"
+        heading = "Correct!" if right else "Not quite — try again"
+        feedback = (
+            f'<div class="feedback {tone}"><h3>{heading}</h3><p>{esc(why)}</p></div>'
+        )
+    prev = action("Previous", "quiz", q=question - 1) if question > 1 else ""
+    if question < len(QUESTIONS):
+        next_link = action("Next question", "quiz", "primary", q=question + 1)
+    else:
+        next_link = action("Return to overview", "overview", "primary")
+    steps = "".join(
+        f'<a class="question-number" href="{url(tab="quiz", q=i)}"'
+        + (' aria-current="step"' if i == question else "")
+        + f">{i}</a>"
+        for i in range(1, len(QUESTIONS) + 1)
+    )
+    return (
+        intro("Each answer explains the reason. No score is stored.")
+        + '<section class="panel quiz"><p class="eyebrow">'
+        + f"QUESTION {question} OF {len(QUESTIONS)}</p>"
+        + f'<nav class="question-nav" aria-label="Questions">{steps}</nav>'
+        + f'<h2>{esc(prompt)}</h2><div class="choices">'
+        + "".join(options)
+        + "</div>"
+        + feedback
+        + f'<div class="lesson-actions">{prev}{next_link}</div></section>'
+    )
+
+
+def tools_screen():
+    items = (
+        (
+            "Prometheus",
+            "Collects numeric measurements and evaluates rules.",
+            "http://127.0.0.1:19090/targets",
+        ),
+        (
+            "Grafana",
+            "Turns measurements into dashboards.",
+            "http://127.0.0.1:13000/d/observability-overview",
+        ),
+        (
+            "Alertmanager",
+            "Receives and groups active alerts.",
+            "http://127.0.0.1:19093/",
+        ),
+        ("Alloy", "Collects logs and spans and forwards them.", ""),
+        ("Loki", "Stores individual log events.", ""),
+        ("Tempo", "Stores related spans for one request.", ""),
+        ("OpenTelemetry", "Creates spans and propagates the trace ID.", ""),
+    )
+    cards = []
+    for name, detail, href in items:
+        link = "<span>Internal component</span>"
+        if href:
+            link = f'<a href="{esc(href)}">Open native tool</a>'
+        cards.append(
+            f'<article class="panel"><h2>{esc(name)}</h2>'
+            f"<p>{esc(detail)}</p>{link}</article>"
+        )
+    return (
+        intro(
+            "Understand the components behind the workspace. Native tools are optional."
+        )
+        + '<div class="tool-grid">'
+        + "".join(cards)
+        + "</div>"
+        + '<p class="muted">Native tools are local-only, not production-authenticated. '
+        "No additional published ports or iframe embedding.</p>"
+    )

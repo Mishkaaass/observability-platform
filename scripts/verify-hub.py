@@ -33,18 +33,34 @@ def verify():
                     e for e in logs if e["route"] == "/lab/order" and e.get("trace_id")
                 )
                 trace_id = event["trace_id"]
-                page = get("/hub?trace_id=" + trace_id, as_json=False)
-                required = (
-                    "Observability Control Center",
-                    "Grafana",
-                    "SLOFastBurn",
-                    "inventory.check",
-                    trace_id,
-                    "Knowledge check",
-                )
-                if all(item in page for item in required):
+                pages = {
+                    "overview": get("/hub", as_json=False),
+                    "metrics": get("/hub?tab=metrics", as_json=False),
+                    "alerts": get("/hub?tab=alerts", as_json=False),
+                    "logs": get("/hub?tab=logs&view=slow", as_json=False),
+                    "traces": get(
+                        "/hub?tab=traces&trace_id=" + trace_id, as_json=False
+                    ),
+                    "learn": get("/hub?tab=learn&mission=traces", as_json=False),
+                    "quiz": get("/hub?tab=quiz&question=1&answer=1", as_json=False),
+                }
+                expected = {
+                    "overview": ("Observability Control Center", "Request performance"),
+                    "metrics": ("Grafana", "Reliability and error budget"),
+                    "alerts": ("SLOFastBurn",),
+                    "logs": (trace_id, "Inspect trace"),
+                    "traces": ("inventory.check", trace_id, "Relative timeline"),
+                    "learn": ("EXERCISE 4 OF 7", "Evidence: PASS"),
+                    "quiz": ("Correct!",),
+                }
+                if all(
+                    item in pages[name]
+                    for name, terms in expected.items()
+                    for item in terms
+                ):
                     print("[PASS] Unified console queries real Grafana range data")
-                    print("[PASS] Log-to-trace navigation and learning on one page")
+                    print("[PASS] Real alerts, logs, linked trace and guided evidence")
+                    print("[PASS] All workspace screens and knowledge feedback")
                     return
         except (
             OSError,

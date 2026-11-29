@@ -23,9 +23,9 @@ trace across services and verify recovery.
 
 **[Open the complete beginner and reviewer walkthrough](docs/REVIEWER_LAB.md).**
 **One entry point: http://127.0.0.1:18003/hub** after startup.
-The Control Center combines real Grafana/Prometheus charts, current SLO values,
-active Alertmanager alerts, Loki log filters, Tempo trace details, seven
-missions and ten interactive questions. The browser never executes commands. Refresh the page to retrieve current telemetry;
+The Control Center provides a focused overview, separate metrics/SLO, alert,
+log and trace screens, a seven-step guided lab and ten interactive questions.
+Everything is available from the same persistent workspace navigation. The browser never executes commands. Use Refresh to retrieve current telemetry;
 no traffic in the rolling window is not evidence of health.
 Native Grafana and Prometheus interfaces are optional deeper exploration.
 

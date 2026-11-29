@@ -55,25 +55,61 @@ def mock_backends(monkeypatch):
     monkeypatch.setattr(studio_hub.learning, "result", lambda m: {"state": "pass"})
 
 
-def test_hub_same_page(monkeypatch):
+def test_hub_workspace(monkeypatch):
     mock_backends(monkeypatch)
-    page = client.get("/hub?question=1&answer=1")
+    page = client.get("/hub")
     assert page.status_code == 200
-    for key in ("metrics", "alerts", "logs", "traces", "learn", "quiz", "native"):
-        assert f'id="{key}"' in page.text
-    assert "Correct!" in page.text
+    for key in ("metrics", "alerts", "logs", "traces", "learn", "quiz", "tools"):
+        assert f"tab={key}" in page.text
     assert "SLOFastBurn" in page.text
     assert "3.00 req/s" in page.text
-    assert "0 real events" in page.text
     assert "default-src 'none'" in page.headers["Content-Security-Policy"]
     assert "<iframe" not in page.text
     assert "<script" not in page.text
+    assert "No matching requests" in client.get("/hub?tab=logs").text
+    assert "Correct!" in client.get("/hub?question=1&answer=1").text
     assert "Evidence: PASS" in client.get("/hub?mission=metrics").text
+    assert "No data" in client.get("/hub?tab=metrics").text
+    assert "Tool reference" in client.get("/hub?tab=tools").text
+    assert client.get("/hub.css").headers["content-type"].startswith("text/css")
+    assert client.get("/hub?tab=arbitrary").status_code == 422
     assert client.get("/hub?view=arbitrary").status_code == 422
     assert client.get("/hub?trace_id=bad").status_code == 400
     assert client.get("/hub?question=1").status_code == 400
     assert client.get("/hub?question=0&answer=1").status_code == 400
+    assert client.get("/hub?q=11").status_code == 400
     assert client.post("/hub").status_code == 405
+
+
+def test_learning_and_quiz_do_not_query_unrelated_stores(monkeypatch):
+    def forbidden():
+        raise AssertionError("unexpected backend request")
+
+    monkeypatch.setattr(studio_hub, "safe_charts", forbidden)
+    monkeypatch.setattr(studio_hub.overview, "snapshot", forbidden)
+    assert "EXERCISE 1 OF 7" in client.get("/hub?tab=learn").text
+    assert "Correct!" in client.get("/hub?question=1&answer=1").text
+
+
+def test_outage_and_unknown_are_not_healthy(monkeypatch):
+    mock_backends(monkeypatch)
+    monkeypatch.setattr(
+        studio_hub.overview,
+        "snapshot",
+        lambda: {
+            "status": "ok",
+            "metrics": {
+                "scrape_up": 0,
+                "availability": None,
+                "budget_remaining_percent": None,
+            },
+            "active_alerts": ["WorkloadDown"],
+        },
+    )
+    page = client.get("/hub")
+    assert "Orders API unreachable" in page.text
+    assert "WorkloadDown" in page.text
+    assert "No data" in page.text
 
 
 def test_partial_not_healthy(monkeypatch):

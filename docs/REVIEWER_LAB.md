@@ -49,9 +49,9 @@ before running any traffic generators; failed startup is not a telemetry bug.
 Wait for the verifier to print PASS; it polls real local APIs with bounded
 deadlines. A started container is not the same thing as a ready application.
 
-Open **http://127.0.0.1:18003/hub** in your local browser. All missions,
-questions, filtered logs, trace details, charts and alerts are in this workspace.
-Use Refresh snapshot to fetch current data. Charts show a 15-minute window;
+Open **http://127.0.0.1:18003/hub** in your local browser. Start with Overview and use the persistent navigation for metrics, alerts,
+request logs, request traces, guided lab, knowledge check and tool reference.
+Use Refresh to fetch current data. Charts show a 15-minute window;
 the teaching SLO uses five minutes. An idle lab can legitimately show No data.
 Generate fresh requests before running a live evidence check. The following screens are optional
 native or focused views for deeper investigation:
@@ -74,7 +74,7 @@ production authentication.
 
 ## 3. Seven missions (run in order)
 
-Use the Engineering Lab section of the Control Center. Each mission shows its command, what to observe
+Use Guided lab in the Control Center. One exercise is shown at a time. Each mission shows its command, what to observe
 and a **Check real evidence** link. A check can be PASS, PENDING or UNKNOWN.
 PASS means current telemetry meets that condition, not that a user personally
 performed the task. Logs may come from the last 15 minutes. The recovery
