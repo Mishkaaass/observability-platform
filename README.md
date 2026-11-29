@@ -56,7 +56,7 @@ Open Overview or Traffic lab. Choose a duration and start **Normal**, **Mixed** 
 - Incident: half the requests fail; investigate alerts and linked traces.
 - Stop: ends the session after the current request. Stop before switching profiles or practicing an outage.
 
-Live refresh follows your navigation on telemetry screens every five seconds. Graphs show the last five minutes. Normal traffic does not erase the previous SLO history; let that window age out. No browser command execution, Docker access or external destination is introduced. Sessions end automatically after at most 30 minutes.
+Live refresh follows your navigation on telemetry screens, updating the view every five seconds without reloading the page. Graphs show the last five minutes. Normal traffic does not erase the previous SLO history; let that window age out. No browser command execution, Docker access or external destination is introduced. Sessions stop scheduling new requests after at most 30 minutes; the last in-flight request may finish.
 
 Optional terminal alternative (do not use concurrently with browser sessions): `python3 scripts/traffic_stream.py mixed --seconds 600`.
 
@@ -109,7 +109,7 @@ python3 scripts/incident_drill.py recover
 
 Run separately and observe **Alerts** between them; restore immediately. The helper verifies the selected local engine, exact checkout, container identity and port; it stops on Docker access failure and attempts restoration if the outage check fails. On authorized standard rootful Linux, append `--linux-sudo` to both commands. Never use it to switch a working different engine. Recovery of an already-running service verifies current state, not a past outage.
 
-The one-minute request rate, five-minute teaching SLO and 15-minute chart history answer different questions. No data is not proof of health. See [SLO design](docs/SLO_DESIGN.md) and [tracing design](docs/TRACING_DESIGN.md).
+The one-minute request rate, five-minute teaching SLO and five-minute Control Center chart history answer different questions. No data is not proof of health. See [SLO design](docs/SLO_DESIGN.md) and [tracing design](docs/TRACING_DESIGN.md).
 
 ## Security and verification
 
@@ -121,6 +121,6 @@ Seven required CI gates protect main, including unit and browser tests, dependen
 
 ## Stop safely
 
-Stop traffic with Ctrl+C. Use `docker compose stop` in the selected checkout (or the same authorized Linux sudo command used to start it). Volumes remain intact. Never delete unrelated containers or volumes.
+Stop the browser session with **Stop** (or Ctrl+C for the optional terminal stream). Use `docker compose stop` in the selected checkout (or the same authorized Linux sudo command used to start it). Volumes remain intact. Never delete unrelated containers or volumes.
 
 MIT licensed.

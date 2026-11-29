@@ -54,7 +54,7 @@ def verify():
                     "traffic": ("Traffic session", "Open live overview"),
                     "prometheus": ("Prometheus API", "Explore actual PromQL"),
                     "grafana": ("Open RED dashboard", "Open SLO dashboard"),
-                    "live": ('http-equiv="refresh"', "Pause live"),
+                    "live": ('src="/hub-live.js"', "Pause live"),
                     "alerts": ("SLOFastBurn",),
                     "logs": (trace_id, "Inspect trace", "Loki query explorer"),
                     "traces": ("inventory.check", trace_id, "Relative timeline"),

@@ -66,13 +66,18 @@ def main():
     before = order_counter()
     request(18003, "/hub/traffic", fields)
     try:
+
         def active():
             data = get("/api/hub/traffic")
-            return data if data["responses"] >= 8 and data["server_errors"] >= 2 else None
+            if data["responses"] >= 8 and data["server_errors"] >= 2:
+                return data
+            return None
 
         data = poll("Browser traffic produces actual 200/503 responses", active)
         started = datetime.fromisoformat(data["started_at"])
-        poll("Prometheus order counter increases", lambda: order_counter() >= before + 8)
+        poll(
+            "Prometheus order counter increases", lambda: order_counter() >= before + 8
+        )
 
         def new_log():
             events = get("/api/logs?view=errors")["events"]

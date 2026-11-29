@@ -144,8 +144,8 @@ volumes to force a passing result.
 
 Start Normal, Mixed or Incident directly in the Traffic session controls.
 Use the counters to confirm actual responses; the Prometheus graphs follow after
-scraping. Live refresh follows workspace navigation; it does not reload lessons
-or quiz questions. Stop before changing profiles or starting the outage drill.
+scraping. Live refresh follows workspace navigation and updates the current telemetry
+view without reloading the page. It does not refresh lessons or quiz questions. Stop before changing profiles or starting the outage drill.
 The terminal generator remains an alternative, not a concurrent session.
 On authorized rootful Linux append `--linux-sudo` to both incident helper
 commands if required. A failed Docker command must not be followed by an

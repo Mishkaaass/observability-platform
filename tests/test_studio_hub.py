@@ -169,12 +169,12 @@ def test_first_exercise_generates_traffic(monkeypatch):
 
 def test_live_refresh_is_opt_in_and_limited_to_telemetry(monkeypatch):
     mock_backends(monkeypatch)
-    assert 'http-equiv="refresh"' not in client.get("/hub").text
+    assert 'src="/hub-live.js"' not in client.get("/hub").text
     page = client.get("/hub?tab=logs&view=slow&live=1")
-    assert 'http-equiv="refresh"' in page.text
+    assert 'src="/hub-live.js"' in page.text
     assert "view=slow" in page.text
     assert "Pause live" in page.text
-    assert 'http-equiv="refresh"' not in client.get("/hub?tab=learn&live=1").text
+    assert 'src="/hub-live.js"' not in client.get("/hub?tab=learn&live=1").text
     assert client.get("/hub?live=bad").status_code == 422
 
 
@@ -194,9 +194,11 @@ def test_live_preference_survives_navigation(monkeypatch):
     page = client.get("/hub?live=1")
     assert "tab=metrics&amp;live=1" in page.text
     assert "tab=logs&amp;live=1" in page.text
-    assert 'content="5;url=' in page.text
+    assert 'src="/hub-live.js"' in page.text
+    assert "script-src 'self'" in page.headers["Content-Security-Policy"]
+    assert "connect-src 'self'" in page.headers["Content-Security-Policy"]
     lesson = client.get("/hub?tab=learn&live=1")
-    assert 'http-equiv="refresh"' not in lesson.text
+    assert 'src="/hub-live.js"' not in lesson.text
     assert "tab=overview&amp;live=1" in lesson.text
 
 
@@ -232,3 +234,22 @@ def test_traffic_requires_same_origin_token_and_valid_scenario(monkeypatch):
     assert response.headers["location"] == "/hub?tab=overview&live=1"
     assert calls == [("healthy", 60)]
     assert "token" not in client.get("/api/hub/traffic").json()
+
+
+def test_traffic_rejects_cross_site_and_oversize_form():
+    from app import studio_traffic
+
+    fields = {"token": studio_traffic.TOKEN, "mode": "healthy", "seconds": "60"}
+    response = client.post(
+        "/hub/traffic",
+        data=fields,
+        headers={"Origin": "http://testserver", "Sec-Fetch-Site": "cross-site"},
+    )
+    assert response.status_code == 403
+    response = client.post(
+        "/hub/traffic",
+        data={**fields, "token": "a" * 600},
+        headers={"Origin": "http://testserver"},
+    )
+    assert response.status_code == 413
+    assert client.get("/hub/traffic").status_code == 405

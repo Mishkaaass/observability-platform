@@ -36,11 +36,16 @@ def test_learning_navigation(monkeypatch):
     monkeypatch.setattr(studio_hub, "direct_charts", studio_hub.safe_charts)
     monkeypatch.setattr(studio, "query_loki", lambda view: [])
     calls = []
-    monkeypatch.setattr(
-        studio_traffic.session,
-        "start",
-        lambda mode, seconds: calls.append((mode, seconds)) or True,
-    )
+    session_data = studio_traffic.TrafficSession.initial()
+    session_data["remaining_seconds"] = 0
+
+    def start(mode, seconds):
+        calls.append((mode, seconds))
+        session_data.update(state="running", profile=mode, remaining_seconds=seconds)
+        return True
+
+    monkeypatch.setattr(studio_traffic.session, "start", start)
+    monkeypatch.setattr(studio_traffic.session, "snapshot", lambda: session_data.copy())
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(128)
@@ -95,6 +100,12 @@ def test_learning_navigation(monkeypatch):
                     page.get_by_role("button", name="Normal", exact=True).click()
                     assert calls == [("healthy", 300)]
                     expect(page.get_by_role("link", name="Pause live")).to_be_visible()
+                    page.evaluate("window.liveTestMarker = 42")
+                    session_data.update(responses=7, success=7)
+                    expect(
+                        page.locator(".session-counts > div").first
+                    ).to_contain_text("7", timeout=12000)
+                    assert page.evaluate("window.liveTestMarker") == 42
                     nav.get_by_role("link", name="Traffic lab").click()
                     expect(page.get_by_role("link", name="Pause live")).to_be_visible()
                     page.get_by_role("link", name="Pause live").click()
@@ -106,9 +117,9 @@ def test_learning_navigation(monkeypatch):
                         page.get_by_role("heading", name="Explore actual PromQL")
                     ).to_be_visible()
                     page.get_by_role("link", name="Live: off").click()
-                    expect(page.locator('meta[http-equiv="refresh"]')).to_have_count(1)
+                    expect(page.locator('script[src="/hub-live.js"]')).to_have_count(1)
                     page.get_by_role("link", name="Pause live").click()
-                    expect(page.locator('meta[http-equiv="refresh"]')).to_have_count(0)
+                    expect(page.locator('script[src="/hub-live.js"]')).to_have_count(0)
                     nav.get_by_role("link", name="Grafana", exact=True).click()
                     expect(
                         page.get_by_role("link", name="Open RED dashboard")

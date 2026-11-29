@@ -106,7 +106,7 @@ an automatic streaming dashboard.
 The local UI explicitly starts one bounded traffic session with a fixed internal
 Orders endpoint and three allowlisted patterns. The worker is sequential, pauses
 between requests, times out requests, stops on unexpected status or transport
-failure, and expires after at most 30 minutes. Its counters are actual HTTP
+failure, and stops scheduling after at most 30 minutes. Its counters are actual HTTP
 responses, not synthesized telemetry. A process restart ends the session.
 The CLI stream is a separate alternative and should not run concurrently.
 
@@ -117,7 +117,10 @@ GET routes never start or stop sessions. No arbitrary request forwarding,
 Docker access, script execution, extra service or new port is introduced.
 This is a loopback-only lab, not multi-user authorization.
 
-Live refresh is optional and only reloads bounded telemetry screens.
+Live refresh is optional and fetches only the same-origin bounded telemetry
+view. The hub alone allows its static local script and same-origin fetch under
+CSP; there is no inline script, external script or eval. The script replaces
+only designated server-rendered sections and never executes returned code.
 Prometheus direct chart queries use the same fixed allowlist as Grafana.
 The host incident helper requires a trusted local context, validates the exact
 existing container's checkout and port, and refuses endpoint overrides. Linux

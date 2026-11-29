@@ -99,7 +99,9 @@ class TrafficSession:
                     daemon=True,
                 ).start()
             except RuntimeError:
-                self.data.update(state="failed", error="Unable to start traffic worker.")
+                self.data.update(
+                    state="failed", error="Unable to start traffic worker."
+                )
                 return False
             return True
 
@@ -140,7 +142,10 @@ class TrafficSession:
                     problem = "Unexpected HTTP response. Traffic stopped; inspect logs."
                     break
                 index += 1
-                self.stop_event.wait(min(DELAY, max(0, self.deadline - time.monotonic())))
+                remaining = max(0, self.deadline - time.monotonic())
+                self.stop_event.wait(min(DELAY, remaining))
+        except Exception:
+            problem = "Traffic worker stopped unexpectedly."
         finally:
             with self.lock:
                 if problem:

@@ -1,4 +1,4 @@
-"""Read-only product workspace. Each screen loads only its own evidence."""
+"""Local telemetry workspace and bounded traffic control."""
 
 import secrets
 from datetime import UTC, datetime
@@ -33,6 +33,12 @@ Tab = Literal[
     "tools",
 ]
 CSS = Path(__file__).with_name("studio_hub.css").read_text(encoding="utf-8")
+LIVE_JS = Path(__file__).with_name("studio_hub_live.js").read_text(encoding="utf-8")
+
+
+@router.get("/hub-live.js")
+def live_script():
+    return Response(LIVE_JS, media_type="application/javascript")
 
 
 @router.get("/hub.css")
@@ -203,7 +209,9 @@ def hub(
         raise HTTPException(status_code=400, detail="invalid question")
     preference = ui.LIVE.set(live == "1")
     try:
-        return render_hub(tab, view, trace_id, lesson, mission, question, answer, q, live)
+        return render_hub(
+            tab, view, trace_id, lesson, mission, question, answer, q, live
+        )
     finally:
         ui.LIVE.reset(preference)
 

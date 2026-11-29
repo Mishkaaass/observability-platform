@@ -1,4 +1,4 @@
-"""Read-only local SRE viewer: fixed queries and sanitized event fields."""
+"""Local SRE viewer: fixed queries, sanitized events and bounded exercises."""
 
 import html
 import http.client
@@ -54,10 +54,12 @@ async def headers(request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
-    form_policy = "'self'" if request.url.path == "/hub" else "'none'"
+    hub_policy = request.url.path == "/hub"
+    form_policy = "'self'" if hub_policy else "'none'"
+    live_policy = "; script-src 'self'; connect-src 'self'" if hub_policy else ""
     response.headers["Content-Security-Policy"] = (
         "default-src 'none'; style-src 'self'; frame-ancestors 'none'; "
-        f"base-uri 'none'; form-action {form_policy}"
+        f"base-uri 'none'; form-action {form_policy}{live_policy}"
     )
     response.headers["Cache-Control"] = "no-store"
     return response

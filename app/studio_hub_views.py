@@ -141,20 +141,22 @@ def layout(current, content, refresh, now, partial, live_on=False, toggle=""):
     navigation = "".join(links)
     title = {key: label for key, label, _ in NAV}[current]
     status = pill("Partial evidence", "warning") if partial else pill("Local lab")
-    refresh_meta = ""
+    live_script = ""
+    live_feedback = ""
     live_control = ""
     if toggle:
         label = "Pause live" if live_on else "Live: off"
         live_control = f'<a class="button secondary" href="{toggle}">{label}</a>'
     if live_on:
-        refresh_meta = f'<meta http-equiv="refresh" content="5;url={refresh}">'
+        live_script = '<script src="/hub-live.js" defer></script>'
+        live_feedback = '<span id="live-feedback" role="status">Live · 5 s</span>'
     session = traffic.session.snapshot()
     session_state = session["state"].capitalize()
     session_link = action(f"Traffic: {session_state}", "traffic")
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>{esc(title)} | Observability Control Center</title>{refresh_meta}"
+        f"<title>{esc(title)} | Observability Control Center</title>{live_script}"
         '<link rel="stylesheet" href="/hub.css"></head><body>'
         '<a class="skip" href="#main">Skip to content</a><div class="shell">'
         f'<aside class="sidebar"><a href="{url(tab="overview")}" class="brand">'
@@ -165,11 +167,13 @@ def layout(current, content, refresh, now, partial, live_on=False, toggle=""):
         "<small>Read-only telemetry · No cloud account</small></div></aside>"
         '<div class="workspace"><header class="topbar">'
         f'<div class="crumb">Workspace / <strong>{esc(title)}</strong></div>'
-        f'<div class="top-actions">{status}{session_link}<time>{esc(now)}</time>'
-        f"{live_control}"
+        '<div class="top-actions"><div id="live-header" class="live-header">'
+        f"{status}{session_link}<time>{esc(now)}</time></div>"
+        f"{live_feedback}{live_control}"
         f'<a class="button secondary" href="{refresh}">{icon("refresh")} Refresh</a>'
         '</div></header><main id="main" tabindex="-1">'
-        f'<div class="page-title"><h1>{esc(title)}</h1></div>{content}'
+        f'<div class="page-title"><h1>{esc(title)}</h1></div>'
+        f'<div id="live-content">{content}</div>'
         "<footer>Local lab · Optional live refresh every 5 seconds · "
         "No data is not proof of health.</footer></main></div></div></body></html>"
     )
@@ -706,8 +710,7 @@ def traffic_controls():
     last = "No response yet"
     if data["last_status"] is not None:
         last = (
-            f"Last response: HTTP {data['last_status']} · "
-            f"{data['last_duration_ms']} ms"
+            f"Last response: HTTP {data['last_status']} · {data['last_duration_ms']} ms"
         )
     problem = (
         f'<p class="traffic-error">{esc(data["error"])}</p>' if data["error"] else ""
