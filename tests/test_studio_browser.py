@@ -159,7 +159,7 @@ def test_learning_navigation(monkeypatch):
                     expect(page.get_by_role("heading", name="Correct!")).to_be_visible()
                     assert page.url.startswith(hub_url + "?")
                     assert page.locator("iframe").count() == 0
-                    for width in (1440, 390):
+                    for width in (1440, 1024, 768, 390):
                         page.set_viewport_size({"width": width, "height": 900})
                         for tab, _, _ in studio_hub.ui.NAV:
                             response = page.goto(hub_url + "?tab=" + tab)
@@ -168,6 +168,9 @@ def test_learning_navigation(monkeypatch):
                                 "document.documentElement.scrollWidth <= innerWidth"
                             ), tab
                             assert page.locator(".sidebar").is_visible()
+                            expect(
+                                page.get_by_text("Developed by Moshe Bogo", exact=True)
+                            ).to_be_visible()
                         page.goto(hub_url)
                         assert page.locator(".stat").count() == 4
                     # Capture the actual UI with explicitly synthetic fixture data.
@@ -214,9 +217,10 @@ def test_learning_navigation(monkeypatch):
                     page.set_viewport_size({"width": 1440, "height": 900})
                     page.goto(hub_url)
                     assert page.locator(".spark").count() == 3
+                    assert page.locator(".overview-deck .panel").count() == 2
                     if os.getenv("CAPTURE_PREVIEW") == "1":
                         page.screenshot(
-                            path="docs/assets/reviewer-final.jpg",
+                            path="docs/assets/control-center-dark.jpg",
                             type="jpeg",
                             quality=76,
                             full_page=True,

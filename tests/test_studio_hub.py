@@ -68,6 +68,8 @@ def test_hub_workspace(monkeypatch):
     for key in ("metrics", "alerts", "logs", "traces", "learn", "quiz", "tools"):
         assert f"tab={key}" in page.text
     assert "SLOFastBurn" in page.text
+    assert "Developed by Moshe Bogo" in page.text
+    assert "overview-deck" in page.text
     assert "3.00 req/s" in page.text
     assert "default-src 'none'" in page.headers["Content-Security-Policy"]
     assert "<iframe" not in page.text
