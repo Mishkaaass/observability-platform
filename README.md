@@ -27,24 +27,28 @@ missions, real evidence checks and ten interactive questions with explanations.
 
 Follow the [step-by-step engineering learning path](docs/LEARNING_PATH.md): what each component does, why the design exists, exact commands, expected observations, and how to distinguish real evidence from a simulation. It grows with each phase.
 
-The current Prometheus and Alertmanager references are security-scanned pinned upstream development snapshots, not stable releases. See [image source records](docs/IMAGE_SOURCES.md) for the reason, evidence and migration policy.
+The current Prometheus, Alertmanager and Tempo references are security-scanned pinned upstream development snapshots, not stable releases. See [image source records](docs/IMAGE_SOURCES.md) for the reason, evidence and migration policy.
 
 ## What happens in this lab?
 
 ```mermaid
 flowchart LR
-  U[Bounded local traffic] --> A[FastAPI workload]
-  A --> M[Request counters and latency histograms]
-  A --> L[Sanitized JSON log file]
-  L --> C[Alloy collector]
-  C --> LK[Loki storage]
-  S[SRE Studio read-only viewer] -->|fixed LogQL| LK
-  P[Prometheus] -->|scrapes /metrics| A
-  P --> R[Alert rules]
-  R --> AM[Alertmanager]
-  G[Grafana provisioned dashboards] -->|PromQL| P
-  U -->|observe| G
-  U -->|verify alert state| AM
+  U[Local reviewer] --> A[FastAPI orders]
+  A -->|HTTP + traceparent| I[Inventory service]
+  A -->|metrics endpoint| P[Prometheus]
+  A -->|structured log file| C[Alloy]
+  A -->|OTLP spans| C
+  I -->|OTLP spans| C
+  C -->|logs| L[Loki]
+  C -->|spans| T[Tempo]
+  P -->|alert rules| AM[Alertmanager]
+  G[Grafana RED and SLO] -->|PromQL| P
+  S[SRE Studio and Engineering Lab] -->|fixed queries| P
+  S -->|active alerts| AM
+  S -->|fixed LogQL| L
+  S -->|trace ID| T
+  U --> G
+  U --> S
 ```
 
 | Component | Why it exists |

@@ -23,12 +23,12 @@ SPAN_NAMES = (
 
 def recent(events):
     now = datetime.now(UTC)
-    return [
-        event
-        for event in events
-        if 0 <= (now - datetime.fromisoformat(event["timestamp"])).total_seconds()
-        <= 900
-    ]
+    result = []
+    for event in events:
+        age = (now - datetime.fromisoformat(event["timestamp"])).total_seconds()
+        if 0 <= age <= 900:
+            result.append(event)
+    return result
 
 
 def trace_complete(data):

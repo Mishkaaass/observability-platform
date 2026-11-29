@@ -18,7 +18,7 @@ Choose your system: [Linux](linux.md), [Windows](windows.md),
 Python 3.11+ and a browser. Docker access is privileged. Use a dedicated machine
 or trusted local lab environment. Do not use a remote Docker context, public
 port forwarding or sensitive data. Allow enough disk space and memory for
-eight Linux containers and image builds; exact resource needs vary.
+nine Linux containers and image builds; exact resource needs vary.
 
 Clone once into a new directory:
 

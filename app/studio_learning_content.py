@@ -73,31 +73,31 @@ MISSIONS = (
 QUESTIONS = (
     (
         "What does Prometheus primarily store?",
-        ["Time series of measurements","Full request bodies","Docker images"],
+        ["Time series of measurements", "Full request bodies", "Docker images"],
         0,
         "Prometheus scrapes numeric time series. Loki stores log events.",
     ),
     (
         "The scrape is up=1. What does this prove?",
-        ["Every order succeeded","The scrape succeeded","There were no alerts"],
+        ["Every order succeeded", "The scrape succeeded", "There were no alerts"],
         1,
         "A reachable service can still return HTTP 503 or respond slowly.",
     ),
     (
         "Which tool collects the workload JSON file?",
-        ["Grafana","Tempo","Alloy"],
+        ["Grafana", "Tempo", "Alloy"],
         2,
         "Alloy reads the dedicated file and forwards events to Loki.",
     ),
     (
         "Which tool displays the RED metrics dashboard?",
-        ["Grafana","Alertmanager","Loki"],
+        ["Grafana", "Alertmanager", "Loki"],
         0,
         "Grafana queries Prometheus and visualizes rate, errors and duration.",
     ),
     (
         "Which field links the same request across services and logs?",
-        ["HTTP port","Trace ID","CPU usage"],
+        ["HTTP port", "Trace ID", "CPU usage"],
         1,
         "The trace ID links spans in Tempo and the matching Loki event.",
     ),
@@ -113,13 +113,13 @@ QUESTIONS = (
     ),
     (
         "At 99.9% SLO, how many errors are allowed in 10,000 eligible requests?",
-        ["10","100","1,000"],
+        ["10", "100", "1,000"],
         0,
         "The error allowance is 0.1%: 10,000 times 0.001 equals 10.",
     ),
     (
         "No eligible requests arrived. What is availability?",
-        ["100%","Unknown / no data","0%"],
+        ["100%", "Unknown / no data", "0%"],
         1,
         "Without eligible events there is no request availability evidence.",
     ),
