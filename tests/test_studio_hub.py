@@ -165,3 +165,25 @@ def test_first_exercise_generates_traffic(monkeypatch):
     page = client.get("/hub?tab=learn&lesson=metrics")
     assert "generate_traffic.py healthy --count 12" in page.text
     assert "not request success" in page.text
+
+
+def test_live_refresh_is_opt_in_and_limited_to_telemetry(monkeypatch):
+    mock_backends(monkeypatch)
+    assert 'http-equiv="refresh"' not in client.get("/hub").text
+    page = client.get("/hub?tab=logs&view=slow&live=1")
+    assert 'http-equiv="refresh"' in page.text
+    assert "view=slow" in page.text
+    assert "Pause live" in page.text
+    assert 'http-equiv="refresh"' not in client.get("/hub?tab=learn&live=1").text
+    assert client.get("/hub?live=bad").status_code == 422
+
+
+def test_tool_specific_workspaces(monkeypatch):
+    mock_backends(monkeypatch)
+    monkeypatch.setattr(studio_hub, "direct_charts", studio_hub.safe_charts)
+    assert "traffic_stream.py mixed" in client.get("/hub?tab=traffic").text
+    assert "Prometheus API" in client.get("/hub?tab=prometheus").text
+    assert "Open RED dashboard" in client.get("/hub?tab=grafana").text
+    assert "Loki query explorer" in client.get("/hub?tab=logs").text
+    assert "Open Alertmanager" in client.get("/hub?tab=alerts").text
+    assert "incident_drill.py down" in client.get("/hub?lesson=outage").text

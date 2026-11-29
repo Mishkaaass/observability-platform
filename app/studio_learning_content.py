@@ -54,10 +54,9 @@ MISSIONS = (
         "06 / Incident",
         "Detect a real service outage",
         "Prometheus detects a failed scrape. Alertmanager receives WorkloadDown.",
-        "docker compose ps\ndocker compose stop starter\npython3 "
-        "scripts/integration-observability.py down",
-        "Only in your dedicated local lab. Verify Down and WorkloadDown. Then "
-        "restore immediately.",
+        "python3 scripts/incident_drill.py down",
+        "Use your dedicated lab; append --linux-sudo only if authorized and "
+        "needed. Verify Down and WorkloadDown, then restore immediately.",
     ),
     (
         "recovery",
@@ -65,8 +64,7 @@ MISSIONS = (
         "Restore and confirm",
         "A recovered scrape and cleared outage alert show current recovery "
         "conditions; the full drill proves the transition.",
-        "docker compose start starter\npython3 "
-        "scripts/integration-observability.py recovered",
+        "python3 scripts/incident_drill.py recover",
         "Confirm Up and no active WorkloadDown. Past failed requests can still "
         "affect the rolling budget.",
     ),

@@ -1,9 +1,11 @@
 """Real Chromium navigation through the Studio teaching pages on loopback."""
 
+import base64
 import os
 import socket
 import threading
 import time
+from pathlib import Path
 
 import pytest
 import uvicorn
@@ -16,7 +18,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_learning_navigation(monkeypatch):
+def test_learning_navigation(monkeypatch, capsys):
     from playwright.sync_api import expect, sync_playwright
 
     monkeypatch.setattr(
@@ -85,6 +87,10 @@ def test_learning_navigation(monkeypatch):
                     expect(
                         page.get_by_role("link", name="Start guided lab")
                     ).to_be_visible()
+                    nav.get_by_role("link", name="Traffic lab").click()
+                    expect(page.get_by_text("Normal service", exact=True)).to_be_visible()
+                    nav.get_by_role("link", name="Grafana", exact=True).click()
+                    expect(page.get_by_role("link", name="Open RED dashboard")).to_be_visible()
                     nav.get_by_role("link", name="Metrics & SLO").click()
                     expect(
                         page.get_by_role("heading", name="Reliability and error budget")
@@ -120,6 +126,48 @@ def test_learning_navigation(monkeypatch):
                         )
                         assert page.locator(".sidebar").is_visible()
                         assert page.locator(".stat").count() == 4
+                    # Capture the actual UI with explicitly synthetic fixture data.
+                    monkeypatch.setattr(
+                        studio_hub.overview,
+                        "snapshot",
+                        lambda: {
+                            "status": "ok",
+                            "metrics": {
+                                "scrape_up": 1,
+                                "availability": 0.9,
+                                "budget_remaining_percent": -9900,
+                                "burn_rate": 100,
+                            },
+                            "active_alerts": ["SLOFastBurn"],
+                        },
+                    )
+                    series = {
+                        key: [[15 * i, base + (i % 7) * step] for i in range(61)]
+                        for key, base, step in (
+                            ("rate", 0.4, 0.1),
+                            ("errors", 8, 2),
+                            ("latency", 100, 40),
+                            ("availability", 90, 0.5),
+                            ("budget", -9900, 100),
+                            ("burn", 100, 3),
+                        )
+                    }
+                    monkeypatch.setattr(
+                        studio_hub,
+                        "safe_charts",
+                        lambda: {"start": 0, "end": 900, "series": series},
+                    )
+                    page.set_viewport_size({"width": 1440, "height": 900})
+                    page.goto(hub_url)
+                    assert page.locator(".spark").count() == 3
+                    asset = Path("docs/assets/control-center.jpg")
+                    if not asset.exists():
+                        encoded = base64.b64encode(
+                            page.screenshot(type="jpeg", quality=78)
+                        ).decode("ascii")
+                        with capsys.disabled():
+                            for i in range(0, len(encoded), 3000):
+                                print(f"PREVIEW_B64_{i:06d}:{encoded[i:i + 3000]}")
                 finally:
                     browser.close()
         finally:

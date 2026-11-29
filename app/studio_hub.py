@@ -17,7 +17,8 @@ from app.studio_learning_content import QUESTIONS
 router = APIRouter()
 View = Literal["all", "errors", "slow"]
 Tab = Literal[
-    "overview", "metrics", "alerts", "logs", "traces", "learn", "quiz", "tools"
+    "overview", "traffic", "prometheus", "grafana", "metrics", "alerts",
+    "logs", "traces", "learn", "quiz", "tools",
 ]
 CSS = Path(__file__).with_name("studio_hub.css").read_text(encoding="utf-8")
 
@@ -54,6 +55,13 @@ def selected_tab(tab, view, trace_id, lesson, mission, question, q):
     return "logs" if view != "all" else "overview"
 
 
+def direct_charts():
+    try:
+        return charts.read_charts("prometheus")
+    except charts.ERRORS:
+        return None
+
+
 def read_logs(view):
     from app.studio import STORE_ERRORS, query_loki
 
@@ -80,6 +88,14 @@ def screen(tab, view, trace_id, lesson, mission, question, answer, q):
         data = safe_charts()
         partial = snapshot["status"] != "ok" or data is None
         return ui.dashboard(snapshot, data), partial
+    if tab == "traffic":
+        return ui.traffic_screen(), False
+    if tab == "prometheus":
+        data = direct_charts()
+        return ui.prometheus_screen(data), data is None
+    if tab == "grafana":
+        data = safe_charts()
+        return ui.grafana_screen(data), data is None
     if tab == "metrics":
         data = safe_charts()
         return ui.metric_screen(data), data is None
@@ -114,6 +130,7 @@ def hub(
     question: int | None = None,
     answer: int | None = None,
     q: int | None = None,
+    live: Literal["0", "1"] = "0",
 ):
     if trace_id is not None and (
         not traces.TRACE_ID.fullmatch(trace_id) or trace_id == "0" * 32
@@ -146,7 +163,11 @@ def hub(
             params.update(question=question, answer=answer)
         elif q:
             params["q"] = q
-    refresh = ui.url(**params)
+    live_capable = current in {"overview", "prometheus", "grafana", "metrics",
+                               "alerts", "logs"}
+    live_on = live_capable and live == "1"
+    toggle = ui.url(**params, live="0" if live_on else "1") if live_capable else ""
+    refresh = ui.url(**params, live="1") if live_on else ui.url(**params)
     now = datetime.now(UTC).strftime("%H:%M:%S UTC")
-    page = ui.layout(current, content, refresh, now, partial)
+    page = ui.layout(current, content, refresh, now, partial, live_on, toggle)
     return HTMLResponse(page, status_code=503 if partial else 200)
