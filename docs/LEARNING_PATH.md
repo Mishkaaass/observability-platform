@@ -210,3 +210,10 @@ Vendor configuration references:
 
 These remain planned stages. Each receives its own source, tests, real
 integration evidence and practical lesson.
+
+
+## Phase 2 follow-up — dependency minimization
+
+The full Grafana image restored plugins but failed security scanning. The new candidate keeps only the official Prometheus plugin, scans the whole runtime image, and retains signature verification. No vulnerable plugin is run merely to finish a demo.
+
+The local SRE Studio at http://127.0.0.1:18003/ queries the real Loki API with three fixed LogQL views. Native Grafana Loki examples are outside active provisioning pending a fixed plugin. Run the traffic generator and logs verifier, then compare HTTP 503 events in Studio with RED metrics in Grafana. The API returns HTTP 503 if the store is unavailable, not a fabricated empty success. The new approach still needs its own CI evidence.

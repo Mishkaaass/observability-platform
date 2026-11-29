@@ -26,8 +26,7 @@ viewer is not a privilege boundary against administrators of the host or Docker.
 Only the app can write its dedicated workload log volume. Alloy runs non-root
 with the app's read group and a read-only mount; it has no Docker socket, host
 log directory or credentials. The collector forwards to a single internal Loki
-endpoint. Both services have no published host ports. Only approved internal
-datasource destinations are in Grafana's proxy allowlist. The entire stack is
+endpoint. Both services have no published host ports. Grafana's allowlist permits only Prometheus. SRE Studio provides fixed bounded queries to Loki with sanitized response fields; no arbitrary proxy. Only the original Prometheus plugin is copied from the full vendor image. The entire final image is scanned and the full vendor container is never executed. The entire stack is
 a trusted local educational environment, not a multi-tenant access boundary.
 
 Log fields are fixed, with event timestamps in UTC. Raw request bodies,

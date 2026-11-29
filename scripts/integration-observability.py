@@ -5,6 +5,7 @@ import argparse
 import http.client
 import json
 import time
+from datetime import datetime
 from urllib.parse import urlencode
 
 
@@ -70,28 +71,16 @@ def grafana_prometheus():
     )
 
 
-def log_events(expr, start):
-    end = time.time_ns()
-    path = "/api/datasources/proxy/uid/workload-loki/loki/api/v1/query_range?"
-    params = {"query": expr, "start": start, "end": end, "limit": 200}
-    data = get(13000, path + urlencode(params))
-    if data.get("status") != "success" or data["data"]["resultType"] != "streams":
-        raise RuntimeError("Loki query failed")
-    return [
-        json.loads(line)
-        for stream in data["data"]["result"]
-        for _, line in stream["values"]
-    ]
-
-
 def matching_log(start, route, status, minimum_ms=0):
+    view = "errors" if status == 503 else "slow" if minimum_ms else "all"
+    data = get(18003, "/api/logs?" + urlencode({"view": view}))
     return any(
         event.get("event") == "workload_request"
         and event.get("route") == route
         and event.get("status") == status
         and event.get("duration_ms", -1) >= minimum_ms
-        and event.get("timestamp")
-        for event in log_events('{service="workload"}', start)
+        and datetime.fromisoformat(event["timestamp"]).timestamp() * 1e9 >= start
+        for event in data["events"]
     )
 
 
@@ -132,14 +121,11 @@ def main():
         # generated events age out while waiting for asynchronous ingestion.
         start = time.time_ns() - 300_000_000_000
         poll(
-            "Grafana provisioned the Loki dashboard",
-            lambda: (
-                get(13000, "/api/dashboards/uid/observability-logs")["dashboard"]["uid"]
-                == "observability-logs"
-            ),
+            "SRE Studio ready",
+            lambda: get(18003, "/health") == {"status": "ok"},
         )
         poll(
-            "Real HTTP 200 log reached Loki through Alloy and Grafana",
+            "Real HTTP 200 log reached Loki through Alloy and SRE Studio",
             lambda: matching_log(start, "/api/status", 200),
             timeout=180,
         )

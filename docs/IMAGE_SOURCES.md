@@ -77,3 +77,12 @@ unsigned plugins, exceptions to the vulnerability policy, or admin enablement.
 The healthy-stage verifier also now requires a real Prometheus query through
 Grafana, not merely the presence of a dashboard. Candidate status remains
 unverified until all checks succeed.
+
+
+## Curated Grafana candidate — Phase 2
+
+The full image failed CI run [46250841881](https://github.com/Mishkaaass/observability-platform/actions/runs/46250841881). Trivy identified fixable HIGH findings in multiple bundled plugins, including Loki and Tempo. The Prometheus plugin had zero blocking findings. The full image was not started. The official Loki v13.2.5 plugin still declares x/net v0.60.0. No vulnerability exception is added.
+
+New build uses pinned 13.3-family images and copies only the original vendor Prometheus plugin directory, including its manifest. Slim base: `grafana/grafana:13.3-slim@sha256:d8e504e5126ca243ffa6a38dc12c26d90c01f2b77ce05e3a7c99e28dcb6b2362`.
+[Vendor registry](https://hub.docker.com/layers/grafana/grafana/13.3-slim/images/sha256-6d1a22df341862589a70b247e1762db3f63148d060247b13aca7af0ec991feaa).
+The entire resulting runtime must pass Trivy before execution, then prove real Prometheus datasource queries. Native Grafana Loki/Tempo provisioning is deferred. SRE Studio directly queries Loki using fixed LogQL and sanitized event fields.

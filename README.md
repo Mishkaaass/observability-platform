@@ -10,7 +10,7 @@ receiver, Kubernetes cluster or production account is needed.
 
 [![CI/CD](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-**Status:** Phase 1 metrics/alerting passed all seven required checks and real Docker integration in [PR #5](https://github.com/Mishkaaass/observability-platform/pull/5). Phase 2 adds real centralized logs, subject to its own CI evidence. OpenTelemetry and Tempo are planned next. This is not a final release.
+**Status:** Phase 1 metrics/alerting passed all seven required checks and real Docker integration in [PR #5](https://github.com/Mishkaaass/observability-platform/pull/5). Phase 2 adds centralized logs and SRE Studio, subject to its own CI evidence. OpenTelemetry and Tempo are planned next. This is not a final release.
 
 ## Learn by doing
 
@@ -27,7 +27,7 @@ flowchart LR
   A --> L[Sanitized JSON log file]
   L --> C[Alloy collector]
   C --> LK[Loki storage]
-  G -->|LogQL| LK
+  S[SRE Studio read-only viewer] -->|fixed LogQL| LK
   P[Prometheus] -->|scrapes /metrics| A
   P --> R[Alert rules]
   R --> AM[Alertmanager]
@@ -77,7 +77,7 @@ docker compose ps
 | --- | --- |
 | http://127.0.0.1:18000/ | Workload and `/health`, `/ready`, `/metrics` |
 | http://127.0.0.1:13000/d/observability-overview | Provisioned Grafana dashboard |
-| http://127.0.0.1:13000/d/observability-logs | Loki logs and HTTP 503 investigation |
+| http://127.0.0.1:18003/ | SRE Studio: real Loki logs and filters |
 | http://127.0.0.1:19090/targets | Prometheus workload target |
 | http://127.0.0.1:19093/ | Alertmanager firing alerts |
 
@@ -155,7 +155,7 @@ python3 scripts/generate_traffic.py slow --count 6
 python3 scripts/integration-observability.py logs
 ```
 
-Open http://127.0.0.1:13000/d/observability-logs and compare the request records with the RED dashboard. In Grafana Explore select Loki and try:
+Open http://127.0.0.1:18003/ and compare the request records with Grafana RED metrics. Select All requests, HTTP 503 or Slow requests. These fixed LogQL queries execute on the server:
 
 ```logql
 {service="workload"} | json
@@ -163,7 +163,7 @@ Open http://127.0.0.1:13000/d/observability-logs and compare the request records
 {service="workload"} | json | duration_ms > 300
 ```
 
-The app writes only its own sanitized JSON events to a small rotating file in a dedicated named volume. Alloy reads it read-only and forwards it to Loki; Grafana queries Loki through the internal datasource. Loki and Alloy have no host-published ports. The file has a 256 KiB rotation threshold and three backups; Loki has 24-hour retention configured, not a hard disk quota. Log delivery is best-effort in this local lab, not a production durability promise. See the learning path and security model.
+The app writes only its own sanitized JSON events to a small rotating file in a dedicated named volume. Alloy reads it read-only and forwards it to Loki; SRE Studio queries Loki through its fixed internal read-only API. Grafana handles Prometheus metrics. Loki and Alloy have no host-published ports. The file has a 256 KiB rotation threshold and three backups; Loki has 24-hour retention configured, not a hard disk quota. Log delivery is best-effort in this local lab, not a production durability promise. See the learning path and security model.
 
 ## CI/CD and safety gates
 
@@ -180,9 +180,9 @@ flowchart LR
 The inherited pipeline keeps the exact seven gate names (code quality, Python
 unit tests, dependency audit, secret scan, container security, browser/API
 security and isolated API attack scan). The container gate additionally scans
-all five pinned monitoring images, validates Loki and Alloy configuration, checks Prometheus rules and Alertmanager
+all four pinned runtime monitoring images plus the exact built Grafana, workload and Studio images, validates Loki and Alloy configuration, checks Prometheus rules and Alertmanager
 config, starts a disposable stack, proves real scrape and dashboard behavior,
-checks metric ingestion and the actual log path through Alloy, Loki and Grafana, stops the workload, verifies a delivered alert and
+checks metric ingestion and the actual log path through Alloy, Loki and SRE Studio, stops the workload, verifies a delivered alert and
 restores the workload. The image-publishing job remains opt-in and requires
 protected current main and successful CI. It publishes the workload image,
 not a deployment of the monitoring stack. No CI step uses a cloud credential.
@@ -203,3 +203,7 @@ while the project is unprotected or before the real tests pass.
 
 See [security model](SECURITY.md) and [image source records](docs/IMAGE_SOURCES.md).
 MIT licensed. No production or zero-vulnerability claim.
+
+### Why curated Grafana?
+
+The full Grafana candidate failed the fixable-HIGH gate on bundled plugins including Loki and Tempo. A two-stage Dockerfile copies only the original Prometheus plugin into a pinned slim image. The final runtime image is scanned and actual datasource queries are tested. Native Grafana Loki/Tempo integration is deferred until fixed plugins are verified. SRE Studio uses real Loki events through fixed queries, with no unsigned-plugin or vulnerability exception. See [image review](docs/IMAGE_SOURCES.md) and [future examples](docs/future/README.md).
