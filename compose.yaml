@@ -8,6 +8,7 @@ services:
   starter:
     build:
       context: .
+    user: "10001:10001"
     environment:
       LAB_INCIDENTS: "1"
       LAB_LOG_FILE: "1"
@@ -24,7 +25,7 @@ services:
     pids_limit: 128
     mem_limit: 512m
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=16m
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3).close()"]
       interval: 10s
@@ -50,7 +51,7 @@ services:
     pids_limit: 128
     mem_limit: 512m
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=32m
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
   alertmanager:
     image: prom/alertmanager:main@sha256:7bba3a8a156f4199240c231fbbe3b4bba6831e9adf07d4c111d9df4e558a1d5b
     user: "65534:65534"
@@ -70,7 +71,7 @@ services:
     pids_limit: 128
     mem_limit: 256m
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=16m
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
   grafana:
     build:
       context: ./monitoring/grafana
@@ -104,11 +105,12 @@ services:
     pids_limit: 256
     mem_limit: 768m
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=64m
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
   studio:
     networks: [default, trace-backend]
     build:
       context: .
+    user: "10001:10001"
     command: ["uvicorn", "app.studio:app", "--host", "0.0.0.0", "--port", "8002", "--no-server-header", "--no-access-log", "--no-proxy-headers"]
     ports:
       - "127.0.0.1:18003:8002"
@@ -174,6 +176,7 @@ services:
   inventory:
     build:
       context: .
+    user: "10001:10001"
     command: ["uvicorn", "app.inventory:app", "--host", "0.0.0.0", "--port", "8001", "--no-server-header", "--no-access-log", "--no-proxy-headers"]
     environment:
       LAB_TRACING: "1"

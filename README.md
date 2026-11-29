@@ -10,7 +10,9 @@ receiver, Kubernetes cluster or production account is needed.
 
 [![CI/CD](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-**Status:** Metrics, logging and tracing have verified PRs [#5](https://github.com/Mishkaaass/observability-platform/pull/5), [#6](https://github.com/Mishkaaass/observability-platform/pull/6) and [#7](https://github.com/Mishkaaass/observability-platform/pull/7). SLO and Engineering Lab candidates require their own CI evidence. This is not a final release.
+**Status:** Metrics, logging and tracing have verified PRs [#5](https://github.com/Mishkaaass/observability-platform/pull/5), [#6](https://github.com/Mishkaaass/observability-platform/pull/6) and [#7](https://github.com/Mishkaaass/observability-platform/pull/7). SLO passed all seven gates in [PR #8](https://github.com/Mishkaaass/observability-platform/pull/8). Engineering Lab and final hardening require their own CI evidence. This is not a final release.
+
+See the [release readiness review](docs/RELEASE_READINESS.md) for verified revisions, remaining security gates and the stable-image blocker.
 
 ## Start here — no observability experience needed
 
