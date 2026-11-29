@@ -22,15 +22,19 @@ def get(port, path):
 
 def poll(label, predicate, timeout=120):
     deadline = time.monotonic() + timeout
+    last = "condition not met"
     while time.monotonic() < deadline:
         try:
             if predicate():
                 print(f"[PASS] {label}", flush=True)
                 return
-        except (OSError, RuntimeError, ValueError, KeyError, http.client.HTTPException):
-            pass
+        except RuntimeError as exc:
+            # Only our fixed-path status messages, never response bodies.
+            last = str(exc)
+        except (OSError, ValueError, KeyError, http.client.HTTPException) as exc:
+            last = type(exc).__name__
         time.sleep(2)
-    raise SystemExit(f"[FAIL] {label}: deadline reached")
+    raise SystemExit(f"[FAIL] {label}: deadline reached ({last})")
 
 
 def prom(expr):
@@ -53,10 +57,10 @@ def workload_alert():
     )
 
 
-def log_events(expr):
+def log_events(expr, start):
     end = time.time_ns()
     path = "/api/datasources/proxy/uid/workload-loki/loki/api/v1/query_range?"
-    params = {"query": expr, "start": end - 120_000_000_000, "end": end, "limit": 200}
+    params = {"query": expr, "start": start, "end": end, "limit": 200}
     data = get(13000, path + urlencode(params))
     if data.get("status") != "success" or data["data"]["resultType"] != "streams":
         raise RuntimeError("Loki query failed")
@@ -67,14 +71,14 @@ def log_events(expr):
     ]
 
 
-def matching_log(route, status, minimum_ms=0):
+def matching_log(start, route, status, minimum_ms=0):
     return any(
         event.get("event") == "workload_request"
         and event.get("route") == route
         and event.get("status") == status
         and event.get("duration_ms", -1) >= minimum_ms
         and event.get("timestamp")
-        for event in log_events('{service="workload"} | json')
+        for event in log_events('{service="workload"}', start)
     )
 
 
@@ -110,6 +114,9 @@ def main():
             lambda: (scalar("sum(obs_http_request_duration_seconds_count)") or 0) >= 10,
         )
     elif stage == "logs":
+        # Fix the query start for the entire retry window, rather than letting
+        # generated events age out while waiting for asynchronous ingestion.
+        start = time.time_ns() - 300_000_000_000
         poll(
             "Grafana provisioned the Loki dashboard",
             lambda: (
@@ -119,16 +126,16 @@ def main():
         )
         poll(
             "Real HTTP 200 log reached Loki through Alloy and Grafana",
-            lambda: matching_log("/api/status", 200),
+            lambda: matching_log(start, "/api/status", 200),
             timeout=180,
         )
         poll(
             "Real HTTP 503 log reached Loki",
-            lambda: matching_log("/lab/fail", 503),
+            lambda: matching_log(start, "/lab/fail", 503),
         )
         poll(
             "Real slow request log includes measured latency",
-            lambda: matching_log("/lab/slow", 200, minimum_ms=300),
+            lambda: matching_log(start, "/lab/slow", 200, minimum_ms=300),
         )
     elif stage == "down":
         poll("Prometheus sees failed scrape", lambda: scalar('up{job="workload"}') == 0)

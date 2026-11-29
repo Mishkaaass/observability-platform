@@ -13,6 +13,10 @@ common:
   ring:
     kvstore:
       store: inmemory
+# Explicit writable WAL path even when the container root filesystem is read-only.
+ingester:
+  wal:
+    dir: /loki/wal
 schema_config:
   configs:
     - from: "2025-01-01"

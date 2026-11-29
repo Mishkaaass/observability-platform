@@ -176,6 +176,15 @@ proxy and find healthy, failed and slow events. Unit tests additionally
 require the log schema, exclusion of request content and bounded file
 rotation. This verifies the data path, not lossless delivery under overload.
 
+**Troubleshooting lesson:** the first Phase 2 run passed image scans and
+dashboard provisioning but timed out querying events. That is not proof that
+the file, collector or store is functioning. Diagnose the path in order:
+application file -> collector read permission -> internal Loki readiness and
+query -> Grafana datasource proxy. CI now captures bounded synthetic-stack
+diagnostics on failure before deleting its disposable project. Retry queries
+keep a fixed start time so events do not disappear during the retry window.
+The failure's exact root cause must be confirmed by runtime evidence.
+
 **Security:** the collector only receives a read-only dedicated volume,
 not the Docker daemon or host logs. Loki is not exposed directly. The
 configured retention is a time limit, not a disk quota. The local anonymous

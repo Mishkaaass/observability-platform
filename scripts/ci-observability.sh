@@ -5,7 +5,20 @@ set -Eeuo pipefail
 [[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ && "${GITHUB_RUN_ATTEMPT:-}" =~ ^[0-9]+$ ]]
 export COMPOSE_PROJECT_NAME="obs-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 [[ -z "$(docker compose ps -aq)" ]] || { echo 'Existing lab; refusing cleanup'; exit 2; }
-trap 'docker compose down -v --remove-orphans' EXIT
+cleanup() {
+  rc=$?
+  trap - EXIT
+  if (( rc != 0 )); then
+    echo '==== Disposable synthetic lab diagnostic (no external data) ===='
+    docker compose ps -a || true
+    docker compose logs --no-color --tail=60 loki alloy grafana starter || true
+  fi
+  docker compose down -v --remove-orphans || {
+    if (( rc == 0 )); then rc=1; fi
+  }
+  exit "$rc"
+}
+trap cleanup EXIT
 docker compose config --quiet
 docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
 docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus test rules /etc/prometheus/rules-test.yml
@@ -18,6 +31,9 @@ python3 scripts/generate_traffic.py healthy --count 12
 python3 scripts/generate_traffic.py failure --count 12
 python3 scripts/generate_traffic.py slow --count 6
 python3 scripts/integration-observability.py metrics
+# Verify each hop without publishing Loki or Alloy ports or pushing fake logs.
+docker compose exec -T alloy sh -ec 'id; test -r /var/log/observability/workload.jsonl; test -s /var/log/observability/workload.jsonl; wc -l /var/log/observability/workload.jsonl'
+docker compose exec -T starter python3 - < scripts/verify-log-hops.py
 python3 scripts/integration-observability.py logs
 docker compose stop starter
 python3 scripts/integration-observability.py down
