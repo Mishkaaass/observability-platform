@@ -71,3 +71,41 @@ def test_stream_uses_fixed_paths_and_stops_on_unexpected_status(monkeypatch):
     assert paths == ["/ready", "/lab/order/healthy"]
     assert set(traffic_stream.PATTERNS["mixed"]) == set(traffic_stream.EXPECTED)
     assert set(traffic_stream.PATTERNS["incident"]) <= set(traffic_stream.EXPECTED)
+
+
+def test_failed_preflight_does_not_stop_service(monkeypatch):
+    calls = []
+    monkeypatch.setattr(incident_drill, "container", lambda p: ("a" * 12, True))
+    monkeypatch.setattr(incident_drill, "run", lambda args: calls.append(args))
+
+    def fail(stage):
+        raise RuntimeError("preflight failed")
+
+    monkeypatch.setattr(incident_drill, "verify", fail)
+    with pytest.raises(RuntimeError, match="preflight failed"):
+        incident_drill.drill("down", ["docker"])
+    assert not calls
+
+
+@pytest.mark.parametrize("mode", ["mixed", "incident"])
+def test_stream_follows_pattern_and_deadline(monkeypatch, mode):
+    clock = [0]
+    paths = []
+
+    def request(path):
+        if path == "/ready":
+            return 200
+        kind = path.rsplit("/", 1)[1]
+        paths.append(kind)
+        return traffic_stream.EXPECTED[kind]
+
+    def sleep(seconds):
+        clock[0] += seconds
+
+    monkeypatch.setattr(traffic_stream, "request", request)
+    monkeypatch.setattr(traffic_stream.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(traffic_stream.time, "sleep", sleep)
+    traffic_stream.stream(mode, 10)
+    pattern = traffic_stream.PATTERNS[mode]
+    assert paths == [pattern[i % len(pattern)] for i in range(10)]
+    assert clock[0] == 10

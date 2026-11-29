@@ -1,11 +1,9 @@
 """Real Chromium navigation through the Studio teaching pages on loopback."""
 
-import base64
 import os
 import socket
 import threading
 import time
-from pathlib import Path
 
 import pytest
 import uvicorn
@@ -18,7 +16,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_learning_navigation(monkeypatch, capsys):
+def test_learning_navigation(monkeypatch):
     from playwright.sync_api import expect, sync_playwright
 
     monkeypatch.setattr(
@@ -173,14 +171,12 @@ def test_learning_navigation(monkeypatch, capsys):
                     page.set_viewport_size({"width": 1440, "height": 900})
                     page.goto(hub_url)
                     assert page.locator(".spark").count() == 3
-                    asset = Path("docs/assets/control-center.jpg")
-                    if not asset.exists():
-                        encoded = base64.b64encode(
-                            page.screenshot(type="jpeg", quality=78)
-                        ).decode("ascii")
-                        with capsys.disabled():
-                            for i in range(0, len(encoded), 3000):
-                                print(f"PREVIEW_B64_{i:06d}:{encoded[i:i + 3000]}")
+                    if os.getenv("CAPTURE_PREVIEW") == "1":
+                        page.screenshot(
+                            path="docs/assets/control-center.jpg",
+                            type="jpeg",
+                            quality=78,
+                        )
                 finally:
                     browser.close()
         finally:

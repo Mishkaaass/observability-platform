@@ -173,7 +173,12 @@ def hub(
         elif q:
             params["q"] = q
     live_capable = current in {
-        "overview", "prometheus", "grafana", "metrics", "alerts", "logs"
+        "overview",
+        "prometheus",
+        "grafana",
+        "metrics",
+        "alerts",
+        "logs",
     }
     live_on = live_capable and live == "1"
     toggle = ui.url(**params, live="0" if live_on else "1") if live_capable else ""

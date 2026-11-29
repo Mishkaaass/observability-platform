@@ -10,7 +10,9 @@ The **Observability Control Center** brings the tools together with continuous l
 
 [![CI](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-<!-- CONTROL_CENTER_PREVIEW -->
+![Observability Control Center — overview, traffic session, tool navigation and request charts](docs/assets/control-center.jpg)
+
+*Actual Control Center rendered in Chromium using illustrative test data. Live lab data is collected from the running services.*
 
 ## What does it do?
 
