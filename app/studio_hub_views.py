@@ -722,7 +722,7 @@ def traffic_controls():
         ("Connection errors", data["transport_errors"]),
     )
     counts = "".join(
-        f'<div><span>{name}</span><strong>{count}</strong></div>'
+        f"<div><span>{name}</span><strong>{count}</strong></div>"
         for name, count in counters
     )
     buttons = (
@@ -737,7 +737,7 @@ def traffic_controls():
     )
     return (
         '<section class="panel traffic-control"><div class="panel-head">'
-        '<div><h2>Traffic session</h2>'
+        "<div><h2>Traffic session</h2>"
         "<p>Choose a scenario to send actual orders. No terminal needed.</p></div>"
         f"{pill(label, tone)}</div>"
         f'<div class="session-counts">{counts}</div>'

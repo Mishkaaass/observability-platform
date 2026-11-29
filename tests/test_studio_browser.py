@@ -102,9 +102,9 @@ def test_learning_navigation(monkeypatch):
                     expect(page.get_by_role("link", name="Pause live")).to_be_visible()
                     page.evaluate("window.liveTestMarker = 42")
                     session_data.update(responses=7, success=7)
-                    expect(
-                        page.locator(".session-counts > div").first
-                    ).to_contain_text("7", timeout=12000)
+                    expect(page.locator(".session-counts > div").first).to_contain_text(
+                        "7", timeout=12000
+                    )
                     assert page.evaluate("window.liveTestMarker") == 42
                     nav.get_by_role("link", name="Traffic lab").click()
                     expect(page.get_by_role("link", name="Pause live")).to_be_visible()

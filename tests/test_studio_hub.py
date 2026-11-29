@@ -214,18 +214,30 @@ def test_traffic_requires_same_origin_token_and_valid_scenario(monkeypatch):
     fields = {"token": studio_traffic.TOKEN, "mode": "healthy", "seconds": "60"}
     origin = {"Origin": "http://testserver"}
     assert client.post("/hub/traffic", data=fields).status_code == 403
-    assert client.post(
-        "/hub/traffic", data=fields, headers={"Origin": "http://evil.invalid"}
-    ).status_code == 403
-    assert client.post(
-        "/hub/traffic", data={**fields, "token": "wrong"}, headers=origin
-    ).status_code == 403
-    assert client.post(
-        "/hub/traffic", data={**fields, "mode": "arbitrary"}, headers=origin
-    ).status_code == 400
-    assert client.post(
-        "/hub/traffic", data={**fields, "seconds": "99999"}, headers=origin
-    ).status_code == 400
+    assert (
+        client.post(
+            "/hub/traffic", data=fields, headers={"Origin": "http://evil.invalid"}
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/hub/traffic", data={**fields, "token": "wrong"}, headers=origin
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/hub/traffic", data={**fields, "mode": "arbitrary"}, headers=origin
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            "/hub/traffic", data={**fields, "seconds": "99999"}, headers=origin
+        ).status_code
+        == 400
+    )
     assert not calls
     response = client.post(
         "/hub/traffic", data=fields, headers=origin, follow_redirects=False
