@@ -16,6 +16,22 @@ docker compose up -d --build
 python3 scripts/integration-observability.py healthy
 ```
 
-Open http://127.0.0.1:13000/d/observability-overview in a local browser. See the
+If the local Docker Engine reports socket permission denied, stop and verify
+that you are authorized to administer that engine. On a dedicated Linux host
+with the standard rootful local socket, an authorized sudo user may use:
+
+```bash
+sudo docker --host unix:///var/run/docker.sock info
+sudo docker --host unix:///var/run/docker.sock compose up -d --build
+sudo docker --host unix:///var/run/docker.sock compose ps
+python3 scripts/integration-observability.py healthy
+```
+
+Use the same Docker engine for all Compose lifecycle commands (including stop).
+Do not change socket permissions, kill unrelated processes, or switch a working
+rootless/remote context to this rootful engine. Continue only after startup
+and health verification succeed.
+
+Open http://127.0.0.1:18003/hub in a local browser. See the
 [README](../README.md) for traffic and outage drills. Stop using `docker compose
 stop` to preserve data. No host pip packages are required to generate traffic.

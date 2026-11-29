@@ -15,7 +15,7 @@ docker compose up -d --build
 python3 scripts/integration-observability.py healthy
 ```
 
-Open http://127.0.0.1:13000/d/observability-overview and follow the
+Open http://127.0.0.1:18003/hub and follow the
 [README](../README.md). The pinned images use multi-platform index references;
 this does not prove full Apple silicon runtime compatibility. If the engine
 cannot pull/run its architecture, use a dedicated Linux lab host rather than

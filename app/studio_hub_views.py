@@ -78,9 +78,7 @@ def icon(name):
     return (
         '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" '
         'fill="none" stroke="currentColor" stroke-width="1.7" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        + ICONS[name]
-        + "</svg>"
+        'stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + "</svg>"
     )
 
 
@@ -111,9 +109,7 @@ def panel(title, body, extra=""):
 
 
 def empty(title, detail, link=""):
-    return (
-        f'<div class="empty"><h3>{esc(title)}</h3><p>{esc(detail)}</p>{link}</div>'
-    )
+    return f'<div class="empty"><h3>{esc(title)}</h3><p>{esc(detail)}</p>{link}</div>'
 
 
 def layout(current, content, refresh, now, partial):
@@ -152,7 +148,7 @@ def layout(current, content, refresh, now, partial):
         f'<a class="button secondary" href="{refresh}">{icon("refresh")} Refresh</a>'
         '</div></header><main id="main" tabindex="-1">'
         f'<div class="page-title"><h1>{esc(title)}</h1></div>{content}'
-        '<footer>Local educational lab · Snapshot, not a streaming view · '
+        "<footer>Local educational lab · Snapshot, not a streaming view · "
         "No data is not proof of health.</footer></main></div></div></body></html>"
     )
 
@@ -259,16 +255,12 @@ def chart_cards(data, keys):
     end_time = datetime.fromtimestamp(end, UTC).strftime("%H:%M")
     return (
         f'<div class="range">Grafana / Prometheus · {start_time}–{end_time} UTC · '
-        '15-second samples</div><div class="chart-grid">'
-        + "".join(cards)
-        + "</div>"
+        '15-second samples</div><div class="chart-grid">' + "".join(cards) + "</div>"
     )
 
 
 def dashboard(snapshot, data):
-    lead = intro(
-        "See whether the order service is working and what needs attention."
-    )
+    lead = intro("See whether the order service is working and what needs attention.")
     start = (
         '<div class="start-card"><div><h2>New to observability?</h2>'
         "<p>Follow a real order, create a failure, find its cause and verify recovery. "
@@ -278,7 +270,10 @@ def dashboard(snapshot, data):
     metrics = chart_cards(data, {"rate", "errors", "latency"})
     alerts = alert_cards(snapshot["active_alerts"])
     return (
-        lead + health_banner(snapshot) + summary_cards(snapshot) + start
+        lead
+        + health_banner(snapshot)
+        + summary_cards(snapshot)
+        + start
         + panel("Request performance", metrics, action("All metrics", "metrics"))
         + panel("Active alerts", alerts, action("Investigate", "alerts"))
     )
@@ -318,10 +313,10 @@ def alert_cards(active):
         params = {"view": "errors"} if tab == "logs" else {}
         cards.append(
             '<article class="alert-card"><div>'
-            f'{pill("Firing", "warning")} <code>{esc(name)}</code>'
+            f"{pill('Firing', 'warning')} <code>{esc(name)}</code>"
             f"<h3>{esc(title)}</h3><p>{esc(detail)}</p>"
-            f'<p><strong>Next:</strong> {esc(next_step)}</p></div>'
-            f'{action("Investigate", tab, **params)}</article>'
+            f"<p><strong>Next:</strong> {esc(next_step)}</p></div>"
+            f"{action('Investigate', tab, **params)}</article>"
         )
     return "".join(cards)
 
@@ -360,11 +355,11 @@ def event_table(events, limit=200):
             trace_link = (
                 f'<a title="{esc(trace_id)}" '
                 f'href="{url(tab="traces", trace_id=trace_id)}">'
-                f'Inspect trace {icon("arrow")}</a>'
+                f"Inspect trace {icon('arrow')}</a>"
             )
         rows.append(
             f"<tr><td>{time}</td><td><code>{route}</code></td>"
-            f'<td>{pill(status, tone)}</td><td>{duration:,.1f} ms</td>'
+            f"<td>{pill(status, tone)}</td><td>{duration:,.1f} ms</td>"
             f"<td>{trace_link}</td></tr>"
         )
     return (
@@ -420,16 +415,16 @@ def waterfall(data, trace_id):
             'height="14" rx="3"/></svg>'
         )
         rows.append(
-            f'<tr><td><strong>{esc(span["name"])}</strong>'
-            f'<small>{esc(span["service"])}</small></td>'
-            f'<td>{span["duration_ms"]:,.1f} ms</td>'
-            f'<td>{pill(span["http_status"], tone)}</td><td>{bar}</td></tr>'
+            f"<tr><td><strong>{esc(span['name'])}</strong>"
+            f"<small>{esc(span['service'])}</small></td>"
+            f"<td>{span['duration_ms']:,.1f} ms</td>"
+            f"<td>{pill(span['http_status'], tone)}</td><td>{bar}</td></tr>"
         )
     header = (
         '<div class="trace-meta">'
-        f'<div><span>Observed duration</span><strong>{total:,.1f} ms</strong></div>'
-        f'<div><span>Spans received</span><strong>{len(spans)} / 4</strong></div>'
-        f'<div><span>Trace ID</span><code>{esc(trace_id)}</code></div></div>'
+        f"<div><span>Observed duration</span><strong>{total:,.1f} ms</strong></div>"
+        f"<div><span>Spans received</span><strong>{len(spans)} / 4</strong></div>"
+        f"<div><span>Trace ID</span><code>{esc(trace_id)}</code></div></div>"
     )
     return (
         header + '<div class="table-scroll"><table><thead><tr><th>Operation</th>'
@@ -446,9 +441,7 @@ def trace_screen(data, trace_id, notice, events):
     if data is not None:
         detail = waterfall(data, trace_id)
     return (
-        intro(
-            "Follow one order across Orders and Inventory using its trace ID."
-        )
+        intro("Follow one order across Orders and Inventory using its trace ID.")
         + panel("Request timeline", detail, action("All request logs", "logs"))
         + panel("Recent slow requests", event_table(events, 20))
         + '<div class="hint"><strong>Why traces?</strong><p>Logs show an event. '
@@ -482,9 +475,7 @@ def lesson_screen(key, state):
             "unknown": "An evidence source is unavailable. No success is assumed.",
         }[state]
         badge = pill("Evidence: " + state.upper(), tone)
-        status = (
-            f'<div class="feedback {tone}">{badge}<p>{esc(meaning)}</p></div>'
-        )
+        status = f'<div class="feedback {tone}">{badge}<p>{esc(meaning)}</p></div>'
     target = {
         "metrics": "overview",
         "errors": "logs",
@@ -511,14 +502,14 @@ def lesson_screen(key, state):
         )
     content = (
         f'<p class="eyebrow">EXERCISE {index + 1} OF {len(MISSIONS)} · '
-        f'{esc(label.split(" / ")[-1])}</p>'
+        f"{esc(label.split(' / ')[-1])}</p>"
         f"<h2>{esc(goal)}</h2><h3>1. Understand</h3><p>{esc(why)}</p>"
-        f'{caution}<h3>2. Try it</h3><p>Run in the dedicated lab terminal.</p>'
-        f'<pre>{esc(command)}</pre>'
+        f"{caution}<h3>2. Try it</h3><p>Run in the dedicated lab terminal.</p>"
+        f"<pre>{esc(command)}</pre>"
         f"<h3>3. Observe</h3><p>{esc(observe)}</p>"
-        f'{action("Open relevant view", target, **params)}'
+        f"{action('Open relevant view', target, **params)}"
         "<h3>4. Verify</h3><p>Check actual telemetry, not a simulated score.</p>"
-        f'{action("Check real evidence", "learn", "primary", mission=key)}{status}'
+        f"{action('Check real evidence', 'learn', 'primary', mission=key)}{status}"
         f'<div class="lesson-actions">{prev}{next_link}</div>'
     )
     return (
@@ -564,14 +555,14 @@ def quiz_screen(question, answer):
         for i in range(1, len(QUESTIONS) + 1)
     )
     return (
-        intro(
-            "Each answer explains the reason. No score is stored."
-        )
+        intro("Each answer explains the reason. No score is stored.")
         + '<section class="panel quiz"><p class="eyebrow">'
         + f"QUESTION {question} OF {len(QUESTIONS)}</p>"
         + f'<nav class="question-nav" aria-label="Questions">{steps}</nav>'
         + f'<h2>{esc(prompt)}</h2><div class="choices">'
-        + "".join(options) + "</div>" + feedback
+        + "".join(options)
+        + "</div>"
+        + feedback
         + f'<div class="lesson-actions">{prev}{next_link}</div></section>'
     )
 
@@ -611,7 +602,9 @@ def tools_screen():
         intro(
             "Understand the components behind the workspace. Native tools are optional."
         )
-        + '<div class="tool-grid">' + "".join(cards) + "</div>"
+        + '<div class="tool-grid">'
+        + "".join(cards)
+        + "</div>"
         + '<p class="muted">Native tools are local-only, not production-authenticated. '
         "No additional published ports or iframe embedding.</p>"
     )
