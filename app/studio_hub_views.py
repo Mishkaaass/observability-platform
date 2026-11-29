@@ -593,9 +593,9 @@ def lesson_screen(key, state):
     browser_steps = {
         "metrics": "Start Normal traffic. Wait for the Prometheus scrape.",
         "errors": "Stop the current session and start Incident. Find HTTP 503 in Loki.",
-        "slow": "Start Mixed traffic and find a slow HTTP 200 request.",
+        "slow": "Stop the current session, start Mixed, and find a slow HTTP 200.",
         "traces": "In Request traces, select Slow orders and open a trace.",
-        "budget": "Start Incident; wait for the SLOFastBurn alert to fire.",
+        "budget": "Stop the current session, start Incident and wait for SLOFastBurn.",
     }
     if key in browser_steps:
         guide = (

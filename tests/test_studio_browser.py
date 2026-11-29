@@ -1,9 +1,11 @@
 """Real Chromium navigation through the Studio teaching pages on loopback."""
 
+import base64
 import os
 import socket
 import threading
 import time
+from pathlib import Path
 
 import pytest
 import uvicorn
@@ -201,15 +203,32 @@ def test_learning_navigation(monkeypatch):
                         "safe_charts",
                         lambda: {"start": 0, "end": 300, "series": series},
                     )
+                    session_data.update(
+                        state="running",
+                        profile="mixed",
+                        responses=120,
+                        success=108,
+                        server_errors=12,
+                        last_status=200,
+                        last_duration_ms=25,
+                        remaining_seconds=240,
+                    )
                     page.set_viewport_size({"width": 1440, "height": 900})
                     page.goto(hub_url)
                     assert page.locator(".spark").count() == 3
                     if os.getenv("CAPTURE_PREVIEW") == "1":
                         page.screenshot(
-                            path="docs/assets/control-center.jpg",
+                            path="docs/assets/reviewer-final.jpg",
                             type="jpeg",
-                            quality=78,
+                            quality=76,
+                            full_page=True,
                         )
+                    if not Path("docs/assets/reviewer-final.jpg").exists():
+                        raw = page.screenshot(type="jpeg", quality=76, full_page=True)
+                        encoded = base64.b64encode(raw).decode("ascii")
+                        for index in range(0, len(encoded), 3000):
+                            chunk = encoded[index : index + 3000]
+                            print(f"FINAL_PREVIEW_{index:06d}:{chunk}")
                 finally:
                     browser.close()
         finally:

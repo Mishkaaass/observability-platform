@@ -97,7 +97,7 @@ def check_resources(prefix, config, project):
                 raise ValueError(f"Existing {kind} is not owned by this lab")
 
 
-def resources(prefix):
+def resources(prefix, building=False):
     free_gib = shutil.disk_usage(ROOT).free / 2**30
     print(f"Checkout filesystem available: {free_gib:.1f} GiB", flush=True)
     raw = run(prefix + ["info", "--format", "{{.MemTotal}}"], capture=True)
@@ -111,6 +111,10 @@ def resources(prefix):
             print(f"Linux available memory: {available:.1f} GiB", flush=True)
             if available < 1:
                 print("[WARN] Low available memory; avoid image builds.", flush=True)
+            if building and available < 0.5:
+                raise ValueError("Less than 512 MiB available; free memory before build")
+    if building and free_gib < 2:
+        raise ValueError("Less than 2 GiB free on checkout filesystem")
     if memory_gib < 6 or free_gib < 10:
         print("[WARN] Limited resources; review requirements before building.")
 
@@ -140,7 +144,6 @@ def preflight(prefix):
             raise ValueError("Unexpected network scope")
     existing = inspect_project(prefix, project)
     check_resources(prefix, config, project)
-    resources(prefix)
     print(f"[PASS] Trusted local engine and checkout scope: {project}", flush=True)
     return base + ["-p", project], project, existing
 
@@ -163,6 +166,7 @@ def health():
 def execute(action, prefix):
     compose, project, existing = preflight(prefix)
     if action == "doctor":
+        resources(prefix)
         return
     if action == "stop":
         if existing:
@@ -170,10 +174,15 @@ def execute(action, prefix):
         print("[PASS] Lab stopped; named volumes preserved", flush=True)
         return
     if action == "start":
-        run(compose + ["up", "-d", "--build"], timeout=1800)
+        resources(prefix, building=True)
+        run(compose + ["--parallel", "1", "up", "-d", "--build"], timeout=1800)
     elif action == "update":
         check_running(existing, project)
-        run(compose + ["up", "-d", "--no-deps", "--build", "studio"], timeout=1800)
+        resources(prefix, building=True)
+        run(
+            compose + ["--parallel", "1", "up", "-d", "--no-deps", "--build", "studio"],
+            timeout=1800,
+        )
     check_running(inspect_project(prefix, project), project)
     health()
     if action == "verify":

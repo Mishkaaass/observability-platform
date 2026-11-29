@@ -54,10 +54,15 @@ def poll(label, predicate, seconds=75):
 def order_counter():
     query = 'sum(obs_http_requests_total{route="/lab/order"})'
     data = json.loads(request(19090, "/api/v1/query?" + urlencode({"query": query})))
-    return float(data["data"]["result"][0]["value"][1])
+    if data["status"] != "success":
+        raise RuntimeError("Prometheus query failed")
+    samples = data["data"]["result"]
+    return float(samples[0]["value"][1]) if samples else 0.0
 
 
 def main():
+    if get("/api/hub/traffic")["state"] in {"running", "stopping"}:
+        raise SystemExit("[STOP] Stop the existing traffic session before verification")
     page = request(18003, "/hub?tab=traffic")
     match = re.search(r'name="token" value="([A-Za-z0-9_-]+)"', page)
     if not match:

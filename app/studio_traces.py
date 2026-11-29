@@ -141,7 +141,8 @@ def trace_page(trace_id: str):
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<title>Trace details</title><link rel="stylesheet" href="/style.css">'
-        '<main><nav><a href="/hub">Control Center</a><a href="/hub?tab=logs">Back to logs</a>'
+        '<main><nav><a href="/hub">Control Center</a>'
+        '<a href="/hub?tab=logs">Back to logs</a>'
         "</nav><h1>Distributed trace</h1>"
         f"<p>Trace ID: {html.escape(trace_id)}</p>"
         f"<p>{count} of four expected spans received.</p>"

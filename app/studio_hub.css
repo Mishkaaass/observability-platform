@@ -233,3 +233,8 @@ button:focus-visible, select:focus-visible { outline: 3px solid #4b9ed0; outline
 .dashboard-catalog h3 { margin-top: 16px; }
 .dashboard-catalog .button { margin-top: 4px; }
 @media (max-width: 800px) { .catalog-grid { grid-template-columns: minmax(0,1fr); } }
+
+/* Keep the long query and reference tables within narrow viewports. */
+.workspace,.panel,.catalog-grid > *, .tool-grid > * { min-width: 0; }
+.dashboard-catalog .panel-head { align-items: flex-start; }
+@media (max-width: 480px) { .session-counts > div { padding: 8px; } .session-counts span { overflow-wrap: anywhere; } .journey { gap: 6px 12px; } }

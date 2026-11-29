@@ -72,3 +72,22 @@ def test_existing_resource_must_belong_to_project(monkeypatch):
     monkeypatch.setattr(lab, "run", fake_run)
     with pytest.raises(ValueError, match="not owned"):
         lab.check_resources(["docker"], config, "obs")
+
+
+def test_low_resource_update_does_not_build(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        lab,
+        "preflight",
+        lambda prefix: (["docker", "compose"], "obs", []),
+    )
+    monkeypatch.setattr(lab, "check_running", lambda *args: None)
+
+    def low(*args, **kwargs):
+        raise ValueError("low resources")
+
+    monkeypatch.setattr(lab, "resources", low)
+    monkeypatch.setattr(lab, "run", lambda *args, **kwargs: calls.append(args))
+    with pytest.raises(ValueError, match="low resources"):
+        lab.execute("update", ["docker"])
+    assert not calls
