@@ -62,6 +62,8 @@ def normalize(payload, trace_id):
                         "intValue"
                     ]
                 )
+                if not 0 <= start <= 2**63 - 1:
+                    raise ValueError("invalid span timestamp")
                 if code not in (200, 503) or not 0 <= duration <= 3_600_000_000_000:
                     raise ValueError("invalid span")
                 spans.append(

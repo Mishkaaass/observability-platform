@@ -86,8 +86,7 @@ def render_charts(data):
         latest = points[-1][1] if points and points[-1][0] == end else None
         value = overview.display_number(latest, " " + unit)
         tiles.append(
-            '<article class="tile">'
-            f"<h3>{label}</h3>"
+            f'<article class="tile"><h3>{label}</h3>'
             f'<strong class="value">{value}</strong><p>{detail}</p>'
             + charts.chart_svg(points, start, end)
             + "</article>"
@@ -305,9 +304,9 @@ def hub(
         '<a href="#traces">Traces</a><a href="#learn">Engineering Lab</a>'
         '<a href="#quiz">Quiz</a><a href="#native">Native tools</a></nav>'
     )
-    label = (
-        "Partial evidence — inspect unavailable sources" if partial else "Snapshot loaded"
-    )
+    label = "Partial evidence" if partial else "Snapshot loaded"
+    trace_section = render_trace(trace, trace_id, notice)
+    learning_section = render_learning(mission, state, question, answer)
     page = (
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -323,12 +322,8 @@ def hub(
         + section("Live metrics &amp; SLO charts", "metrics", render_charts(chart))
         + section("Active alerts", "alerts", render_alerts(snapshot["active_alerts"]))
         + section("Centralized logs · Loki / Alloy", "logs", render_logs(events, view))
-        + section(
-            "Distributed traces · Tempo", "traces", render_trace(trace, trace_id, notice)
-        )
-        + section(
-            "Engineering Lab", "learn", render_learning(mission, state, question, answer)
-        )
+        + section("Distributed traces · Tempo", "traces", trace_section)
+        + section("Engineering Lab", "learn", learning_section)
         + section("Native tools", "native", NATIVE)
         + "</main></html>"
     )

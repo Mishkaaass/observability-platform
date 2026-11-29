@@ -54,9 +54,7 @@ def mock_backends(monkeypatch):
         lambda: metrics.parse_range(range_payload([[0, "2"], [15, "3"]]), 0, 15),
     )
     monkeypatch.setattr(studio, "query_loki", lambda view: [])
-    monkeypatch.setattr(
-        studio_hub.learning, "result", lambda mission: {"state": "pass"}
-    )
+    monkeypatch.setattr(studio_hub.learning, "result", lambda m: {"state": "pass"})
 
 
 def test_hub_same_page(monkeypatch):
