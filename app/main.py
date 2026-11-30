@@ -13,7 +13,13 @@ from typing import Literal
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Gauge,
+    Histogram,
+    generate_latest,
+)
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -24,6 +30,12 @@ from app.workload_logs import make_file_handler
 # Finite labels: never use user-provided paths, query strings or payloads.
 ROUTES = {"/api/status", "/api/validate", "/lab/slow", "/lab/fail", "/lab/order"}
 ORDER_PATHS = frozenset(f"/lab/order/{mode}" for mode in MODES)
+CANARY_PATHS = frozenset(f"/lab/canary/{mode}" for mode in MODES)
+CANARY_DURATION = Gauge("obs_canary_last_duration_seconds", "Last synthetic probe")
+CANARY_STATUS = Gauge("obs_canary_last_status_code", "Last synthetic HTTP status")
+CANARY_TIMESTAMP = Gauge(
+    "obs_canary_last_completed_timestamp_seconds", "Last synthetic probe completion"
+)
 REQUESTS = Counter(
     "obs_http_requests_total", "Completed workload requests", ["route", "status"]
 )
@@ -84,9 +96,17 @@ def record_workload(
     route: str, status: int, started: float, trace_id: str | None = None
 ) -> None:
     duration = time.perf_counter() - started
-    group = f"{status // 100}xx"
-    REQUESTS.labels(route=route, status=group).inc()
-    DURATION.labels(route=route).observe(duration)
+    if route == "/lab/canary":
+        # Synthetic preflight signals are excluded from customer RED and SLO.
+        if not trace_id:
+            return
+        CANARY_DURATION.set(duration)
+        CANARY_STATUS.set(status)
+        CANARY_TIMESTAMP.set(time.time())
+    else:
+        group = f"{status // 100}xx"
+        REQUESTS.labels(route=route, status=group).inc()
+        DURATION.labels(route=route).observe(duration)
     event = {
         "timestamp": datetime.now(UTC).isoformat(timespec="milliseconds"),
         "event": "workload_request",
@@ -104,14 +124,16 @@ async def security_headers(request: Request, call_next):
     route = request.url.path
     if route in ORDER_PATHS:
         route = "/lab/order"
+    elif route in CANARY_PATHS:
+        route = "/lab/canary"
     started = time.perf_counter()
     try:
         response = await call_next(request)
     except Exception:
-        if route in ROUTES:
+        if route in ROUTES or route == "/lab/canary":
             record_workload(route, 500, started)
         raise
-    if route in ROUTES:
+    if route in ROUTES or route == "/lab/canary":
         record_workload(
             route,
             response.status_code,
@@ -193,6 +215,7 @@ async def fail():
     return JSONResponse({"status": "simulated failure"}, status_code=503)
 
 
+@app.get("/lab/canary/{mode}", include_in_schema=False)
 @app.get("/lab/order/{mode}", include_in_schema=False)
 def lab_order(mode: Literal["healthy", "slow", "failure"], request: Request):
     tracer = getattr(request.app.state, "lab_tracer", None)

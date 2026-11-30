@@ -189,3 +189,10 @@ preview (`docs/assets/control-center-light.jpg`) was captured by actual
 Chromium with illustrative fixture values in run 46271329120. The new revision
 requires its own passing CI/CD and local acceptance. The older image digest
 above does not certify this revision.
+
+## On-call lab pre-release gate
+
+The new on-call exercise must pass the existing seven gates, the live Compose
+verification (including actual warning receipt, diagnosis, repair and recovery),
+and the existing exact-image CD scan. Only then may the versioned teaching-lab
+pre-release be created. This does not certify a production deployment.

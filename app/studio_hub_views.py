@@ -16,6 +16,7 @@ LIVE = ContextVar("hub_live", default=False)
 NAV = (
     ("overview", "Overview", "grid"),
     ("traffic", "Traffic lab", "pulse"),
+    ("oncall", "On-call incident lab", "bell"),
     ("prometheus", "Prometheus", "gauge"),
     ("metrics", "Metrics & SLO", "chart"),
     ("grafana", "Grafana dashboards", "dashboard"),
@@ -63,6 +64,12 @@ PANEL_COPY = {
     "burn": ("Budget consumption", "How fast is the allowed failure rate being used?"),
 }
 ALERT_COPY = {
+    "CanaryLatencyWarning": (
+        "Early warning: synthetic latency",
+        "A fresh synthetic deployment probe exceeds its latency threshold.",
+        "Investigate the on-call exercise before promoting the candidate.",
+        "oncall",
+    ),
     "WorkloadDown": (
         "Service unreachable",
         "Prometheus could not collect metrics from the Orders API.",

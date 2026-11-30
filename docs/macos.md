@@ -26,3 +26,10 @@ amd64 lab rather than changing digests or weakening checks. macOS and
 ARM64 runtime are documented, not independently certified.
 
 [Requirements](REQUIREMENTS.md) · [Reviewer walkthrough](REVIEWER_LAB.md)
+
+## Proactive on-call drill
+
+Open http://127.0.0.1:18003/hub?tab=oncall and follow the
+[on-call runbook](ONCALL_LAB.md). For an existing lab, stop it, pull the new
+main with `git pull --ff-only`, and run the same launcher `start` command above.
+Do not use Studio-only `update`: Orders and monitoring rules also changed.
