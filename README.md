@@ -84,6 +84,23 @@ Startup checks the resolved Compose policy, the local engine, existing project
 scope, all nine running containers and actual service APIs. It preserves
 named volumes. It does not start traffic automatically.
 
+## New: proactive on-call incident lab
+
+**Catch a regression before routing customers to it.** In Control Center,
+open [On-call incident lab](http://127.0.0.1:18003/hub?tab=oncall).
+Start the drill, observe the real early-warning alert, correlate Loki logs and
+Tempo spans, choose the root cause and a corrective action, then verify recovery
+with fresh successful probes and Alertmanager resolution. The candidate lane
+is synthetic and separate from customer RED/SLO metrics; no real customer,
+production deployment or cloud resource is involved.
+
+Follow the full [on-call runbook](docs/ONCALL_LAB.md). If upgrading an existing
+checkout, stop the lab, pull the new main with `git pull --ff-only`, and run
+`python scripts/lab.py start` again with the same Docker option as before
+(`--linux-sudo` only for the authorized native Linux setup). This rebuilds
+Orders and Studio and reloads the monitoring configuration; a Studio-only
+`update` is insufficient. Named volumes remain intact.
+
 ## First visit — a guided exploration
 
 1. **Start Normal:** choose five minutes and click Normal in Overview.

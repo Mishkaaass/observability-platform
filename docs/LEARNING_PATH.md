@@ -92,3 +92,9 @@ stated checks, not universal safety.
 The isolated venv launcher validates local engine and project scope.
 Browser traffic is bounded; no Docker/socket/shell access. Review exact
 evidence and remaining supply-chain risks in [release readiness](RELEASE_READINESS.md).
+
+## Proactive incident investigation
+
+Complete the [on-call incident lab](ONCALL_LAB.md): observe a synthetic
+candidate regression, correlate a real warning, logs and spans, diagnose,
+select a bounded repair, and verify fresh recovery evidence before PASS.

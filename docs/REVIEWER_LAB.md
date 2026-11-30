@@ -101,3 +101,9 @@ The five-minute budget may stay exceeded while the new session shows 100%
 success. This is expected: never clear the monitoring history to demonstrate
 recovery. Use Stop before shutdown or a container outage. Do not run the
 optional terminal stream concurrently.
+
+## Proactive incident investigation
+
+Complete the [on-call incident lab](ONCALL_LAB.md): observe a synthetic
+candidate regression, correlate a real warning, logs and spans, diagnose,
+select a bounded repair, and verify fresh recovery evidence before PASS.
