@@ -68,9 +68,11 @@ def main():
     try:
         warned = wait(
             "Real Prometheus and Alertmanager early warning",
-            lambda d: d["phase"] == "investigate"
-            and bool(d.get("signal"))
-            and d["signal"]["alert"],
+            lambda d: (
+                d["phase"] == "investigate"
+                and bool(d.get("signal"))
+                and d["signal"]["alert"]
+            ),
         )
         identity = warned["fault_trace"]
         deadline = time.monotonic() + 65

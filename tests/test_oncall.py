@@ -87,13 +87,9 @@ def test_diagnosis_repair_and_fresh_verification(monkeypatch):
     assert not drill.data["recovery_ready"]
     drill.update("recovering", good, {"stamp": now - 10, "ms": 50, "alert": False})
     assert not drill.data["recovery_ready"]
-    drill.update(
-        "recovering", good, {"stamp": time.time(), "ms": 50, "alert": True}
-    )
+    drill.update("recovering", good, {"stamp": time.time(), "ms": 50, "alert": True})
     assert not drill.data["recovery_ready"]
-    drill.update(
-        "recovering", good, {"stamp": time.time(), "ms": 50, "alert": False}
-    )
+    drill.update("recovering", good, {"stamp": time.time(), "ms": 50, "alert": False})
     assert drill.data["recovery_ready"]
     assert drill.act("verify")
     assert drill.data["phase"] == "resolved"

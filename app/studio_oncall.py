@@ -410,7 +410,7 @@ def screen():
     observed = data.get("signal")
     last = data.get("last")
     evidence = data.get("evidence")
-    detail = f'<p>{pill(phase, "good" if phase == "resolved" else "neutral")}</p>'
+    detail = f"<p>{pill(phase, 'good' if phase == 'resolved' else 'neutral')}</p>"
     detail += f"<p>{esc(data['message'])}</p>"
     if active:
         detail += f"<p>Time remaining: {data['remaining']} s · HTTP 200 probes only</p>"
