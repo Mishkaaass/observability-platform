@@ -107,6 +107,47 @@ def main():
             "Alertmanager sees the real burn alert",
             lambda: "SLOFastBurn" in (get("/api/overview")["active_alerts"] or []),
         )
+        old_started = data["started_at"]
+        request(18003, "/hub/traffic", {**fields, "mode": "healthy"})
+
+        def recovered_session():
+            current = get("/api/hub/traffic")
+            return (
+                current["profile"] == "healthy"
+                and current["started_at"] != old_started
+                and current["responses"] >= 4
+                and current["success"] == current["responses"]
+                and current["server_errors"] == 0
+                and current["transport_errors"] == 0
+            )
+
+        poll(
+            "Direct switch to Normal produces new successful orders",
+            recovered_session,
+            seconds=12,
+        )
+        poll(
+            "Historical five-minute SLO still records earlier failures",
+            lambda: (
+                (
+                    (get("/api/overview")["metrics"] or {}).get(
+                        "budget_remaining_percent"
+                    )
+                    or 0
+                )
+                < 0
+            ),
+            seconds=12,
+        )
+        request(18003, "/hub/traffic", {**fields, "mode": "incident"})
+        poll(
+            "Direct switch back to Incident produces new HTTP 503",
+            lambda: (
+                (current := get("/api/hub/traffic"))["profile"] == "incident"
+                and current["server_errors"] >= 1
+            ),
+            seconds=12,
+        )
     finally:
         request(18003, "/hub/traffic", {**fields, "mode": "stop"})
         poll(

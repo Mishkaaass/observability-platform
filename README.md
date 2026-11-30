@@ -12,7 +12,7 @@ No AWS account, Kubernetes cluster or paid service is required.
 
 [![CI](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
-![Observability Control Center](docs/assets/control-center-dark.jpg)
+![Observability Control Center](docs/assets/control-center-light.jpg)
 
 *Actual Control Center rendered in Chromium with illustrative test data. The running lab reads actual telemetry.*
 
@@ -92,9 +92,9 @@ named volumes. It does not start traffic automatically.
    and PromQL results; open Metrics & SLO for measured time series.
 3. **Use Grafana:** open the native RED dashboard from the Grafana catalog.
    Change its time range and inspect a panel.
-4. **Create a problem:** stop Normal, start Incident. Find a failed order in
+4. **Create a problem:** select Incident. Find a failed order in
    Loki, open its Tempo trace and inspect Alertmanager and the SLO.
-5. **Recover:** stop Incident and start Normal again. New orders succeed;
+5. **Recover:** select Normal again. New orders succeed;
    the rolling SLO may retain earlier errors for five minutes.
 6. **Learn:** follow the seven Guided lab exercises and ten Knowledge check
    questions. The optional container outage uses the explicit terminal drill.
@@ -103,7 +103,8 @@ Normal sends successful requests. Mixed repeats 70% fast successes,
 20% slow successes and 10% failures. Incident repeats a 50% failure pattern.
 One sequential worker sends real orders, pauses between requests and stops
 scheduling automatically after the chosen duration (at most 30 minutes).
-Stop before switching profiles. Do not run the optional terminal stream
+Select a different profile to switch; the current request finishes first.
+Do not run the optional terminal stream
 concurrently. Live updates follow navigation without full page reloads.
 
 Session counters count actual HTTP responses. Graphs show sampled
@@ -217,8 +218,23 @@ synthetic workload; no shell, Docker socket or arbitrary proxy is available.
 trusted local viewers, not hardened multi-user services. Three pinned
 upstream development snapshots remain a temporary reviewed baseline.
 Trivy blocks CRITICAL and fixable HIGH and reports unfixed HIGH.
-No stable release or GHCR publication is claimed.
+Application-image delivery was verified on the previous merged revision in
+[CI/CD run 46269317798](https://github.com/Mishkaaass/observability-platform/actions/runs/46269317798).
+Each new revision needs its own successful checks and delivery. No stable
+production release of the complete monitoring stack is claimed.
 
 [Security model](SECURITY.md) · [Image sources](docs/IMAGE_SOURCES.md) · [Acceptance evidence and limitations](docs/RELEASE_READINESS.md)
 
 MIT licensed.
+
+### Live scenarios and historical reliability
+
+The browser polls actual session counts independently at a one-second cadence
+when live mode is enabled; monitoring views refresh at a five-second cadence
+plus backend response time. Select a different scenario directly. One worker
+finishes its current request before starting the new scenario; only session
+counters restart. The existing request timeout and sequential rate limit remain.
+A successful Normal session can coexist with an exceeded five-minute budget
+from earlier failures. No monitoring history is reset, and an empty session
+never claims 100% success. `verify` exercises real Incident → Normal → Incident
+switches before stopping. No new service, port or external destination.

@@ -36,11 +36,11 @@ Up means a scrape succeeded, not that orders succeeded.
 
 ## Step 3 — investigate a fault
 
-Stop Normal and wait for the stopped state. Start Incident. Half the
+Select Incident directly while Normal is running. Half the
 repeating pattern returns HTTP 503. Open Request logs (Loki), select
 Failed (503), inspect sanitized JSON and open the matching trace. Follow
 the four expected operations and parent relationships. For a slow
-successful order, stop Incident, start Mixed, and use Slow orders to
+successful order, select Mixed, and use Slow orders to
 inspect inventory.check. Telemetry can arrive after an HTTP response.
 
 Open Alerts and allow time for rule evaluation/hold times. Prometheus
@@ -50,7 +50,7 @@ Grafana SLO dashboard and Metrics & SLO.
 
 ## Step 4 — recover
 
-Stop the current session and start Normal. Verify new successful
+Select Normal directly. Verify new successful
 responses. Earlier errors can remain in the five-minute SLO and alerts
 may not clear immediately. No data after traffic stops is not 100%
 availability.
@@ -91,3 +91,13 @@ Do not run the CI-only cleanup script on a reviewer machine.
 
 The native tools are trusted local viewers, not production authentication.
 See [security](../SECURITY.md).
+
+## Direct scenario switch
+
+With live mode enabled, session counters refresh independently of charts.
+Select Incident, then Normal without pressing Stop. A pending switch finishes
+the in-flight request first; the new session reports only its own responses.
+The five-minute budget may stay exceeded while the new session shows 100%
+success. This is expected: never clear the monitoring history to demonstrate
+recovery. Use Stop before shutdown or a container outage. Do not run the
+optional terminal stream concurrently.

@@ -152,6 +152,8 @@ def test_below_target_with_no_active_alerts(monkeypatch):
     assert "Inspect failed requests" in page.text
     assert "Exceeded" in page.text
     assert "333.3× allowed error rate" in page.text
+    assert "5-minute error budget" in page.text
+    assert "Changing scenario does not erase failures" in page.text
     assert "-33,233.33%" not in page.text
 
 
@@ -254,6 +256,14 @@ def test_traffic_requires_same_origin_token_and_valid_scenario(monkeypatch):
     assert response.headers["location"] == "/hub?tab=overview&live=1"
     assert calls == [("healthy", 60)]
     assert "token" not in client.get("/api/hub/traffic").json()
+    response = client.post(
+        "/hub/traffic",
+        data={**fields, "mode": "incident"},
+        headers={**origin, "Accept": "application/json"},
+    )
+    assert response.status_code == 200
+    assert calls[-1] == ("incident", 60)
+    assert "token" not in response.json()
 
 
 def test_traffic_rejects_cross_site_and_oversize_form():

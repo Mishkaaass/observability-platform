@@ -142,3 +142,13 @@ target and allowlisted queries. Metadata presence is not a security scan or
 proof of every panel's runtime; real datasource integration is tested separately.
 The browser session must be stopped before a host-side outage. The CLI stream
 must also be stopped by the operator; it is not managed by the browser.
+
+## Direct scenario selection
+
+The same validated POST form controls a single worker. The controller queues
+at most one change and applies it between requests; Stop cancels a pending
+change. Duplicate active selections and overlapping changes are rejected.
+The optional JSON response uses the same origin, token, size and allowlist
+checks as HTML form submission. Fast polling is read-only and fixed to the
+same origin. No new credentials, external destination or concurrency in
+synthetic orders. Session counters reset on a switch, not Prometheus history.

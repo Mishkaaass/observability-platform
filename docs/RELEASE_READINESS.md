@@ -170,3 +170,22 @@ change. Its current README preview (`docs/assets/control-center-dark.jpg`)
 is an actual Chromium capture with illustrative fixture values from run
 46268282368, not live operational measurements. The earlier preview remains
 historical evidence. Final CI on the new revision is required before merge.
+
+## Verified delivery baseline and responsive control follow-up
+
+On main `a3ef9f9`, the owner reported successful Studio-only update and all
+five live health checks. [Run 46269317798](https://github.com/Mishkaaass/observability-platform/actions/runs/46269317798)
+passed all seven required gates and the optional application-image publication
+with SBOM and provenance. The exact tested and promoted candidate was
+`ghcr.io/mishkaaass/observability-platform@sha256:9523c49af157f848e67964d420c39f628804b0951e1d702767f317aa53600ec9`.
+The scan reported 53 unfixed HIGH findings and zero CRITICAL findings in its
+Debian package scan. This is verified delivery, not a production release.
+
+PR #19 addresses the owner's subsequent feedback on switching scenarios and
+presentation. One worker applies a bounded pending change after its current
+request. Session response counts are read independently of chart refresh;
+the existing rolling SLO and alert rules are unchanged. The light workspace
+preview (`docs/assets/control-center-light.jpg`) was captured by actual
+Chromium with illustrative fixture values in run 46271329120. The new revision
+requires its own passing CI/CD and local acceptance. The older image digest
+above does not certify this revision.

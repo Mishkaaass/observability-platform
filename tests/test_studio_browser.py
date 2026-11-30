@@ -47,6 +47,7 @@ def test_learning_navigation(monkeypatch):
 
     def start(mode, seconds):
         calls.append((mode, seconds))
+        session_data.update(studio_traffic.TrafficSession.initial())
         session_data.update(state="running", profile=mode, remaining_seconds=seconds)
         return True
 
@@ -109,8 +110,30 @@ def test_learning_navigation(monkeypatch):
                     page.evaluate("window.liveTestMarker = 42")
                     session_data.update(responses=7, success=7)
                     expect(page.locator(".session-counts > div").first).to_contain_text(
-                        "7", timeout=12000
+                        "7", timeout=4000
                     )
+                    assert page.evaluate("window.liveTestMarker") == 42
+                    page.get_by_role("button", name="Incident", exact=True).click()
+                    expect(page.locator('[data-traffic="profile"]')).to_have_text(
+                        "Incident", timeout=4000
+                    )
+                    session_data.update(responses=4, success=2, server_errors=2)
+                    expect(page.locator('[data-traffic="ratio"]')).to_have_text(
+                        "50.0%", timeout=4000
+                    )
+                    page.get_by_role("button", name="Normal", exact=True).click()
+                    expect(page.locator('[data-traffic="profile"]')).to_have_text(
+                        "Normal", timeout=4000
+                    )
+                    session_data.update(responses=4, success=4)
+                    expect(page.locator('[data-traffic="ratio"]')).to_have_text(
+                        "100.0%", timeout=4000
+                    )
+                    assert calls == [
+                        ("healthy", 300),
+                        ("incident", 300),
+                        ("healthy", 300),
+                    ]
                     assert page.evaluate("window.liveTestMarker") == 42
                     nav.get_by_role("link", name="Traffic lab").click()
                     expect(page.get_by_role("link", name="Pause live")).to_be_visible()
@@ -220,7 +243,7 @@ def test_learning_navigation(monkeypatch):
                     assert page.locator(".overview-deck .panel").count() == 2
                     if os.getenv("CAPTURE_PREVIEW") == "1":
                         page.screenshot(
-                            path="docs/assets/control-center-dark.jpg",
+                            path="docs/assets/control-center-light.jpg",
                             type="jpeg",
                             quality=76,
                             full_page=True,
