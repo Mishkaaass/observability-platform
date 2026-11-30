@@ -20,7 +20,7 @@ PROMQL = (
     '{__name__=~"lab:slo_availability:5m|lab:slo_budget_remaining_percent:5m'
     '|lab:slo_burn_rate:5m|lab:slo_eligible_requests:5m"} or up{job="workload"}'
 )
-ALERTS = {"WorkloadDown", "HighErrorRate", "SLOFastBurn"}
+ALERTS = {"WorkloadDown", "HighErrorRate", "SLOFastBurn", "CanaryLatencyWarning"}
 MAX_BYTES = 256_000
 BACKEND_ERRORS = (
     OSError,

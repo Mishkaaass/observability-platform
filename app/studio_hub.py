@@ -13,6 +13,7 @@ from app import studio_catalog as catalog
 from app import studio_hub_metrics as charts
 from app import studio_hub_views as ui
 from app import studio_learning as learning
+from app import studio_oncall as oncall
 from app import studio_overview as overview
 from app import studio_traces as traces
 from app import studio_traffic as traffic
@@ -23,6 +24,7 @@ View = Literal["all", "errors", "slow"]
 Tab = Literal[
     "overview",
     "traffic",
+    "oncall",
     "prometheus",
     "grafana",
     "metrics",
@@ -35,6 +37,9 @@ Tab = Literal[
 ]
 CSS = Path(__file__).with_name("studio_hub.css").read_text(encoding="utf-8")
 LIVE_JS = Path(__file__).with_name("studio_hub_live.js").read_text(encoding="utf-8")
+
+
+router.include_router(oncall.router)
 
 
 @router.get("/hub-live.js")
@@ -156,6 +161,8 @@ def screen(tab, view, trace_id, lesson, mission, question, answer, q):
         return ui.dashboard(snapshot, data), partial
     if tab == "traffic":
         return ui.traffic_screen(), False
+    if tab == "oncall":
+        return oncall.screen(), False
     if tab == "prometheus":
         data = direct_charts()
         target = catalog.workload_target()
@@ -181,7 +188,8 @@ def screen(tab, view, trace_id, lesson, mission, question, answer, q):
             events = [
                 event
                 for event in events
-                if event["route"] == "/lab/order" and event.get("trace_id")
+                if event["route"] in {"/lab/order", "/lab/canary"}
+                and event.get("trace_id")
             ]
         content = ui.trace_screen(data, trace_id, notice, events, view)
         return content, partial or events is None
@@ -250,6 +258,7 @@ def render_hub(tab, view, trace_id, lesson, mission, question, answer, q, live):
     live_capable = current in {
         "overview",
         "traffic",
+        "oncall",
         "prometheus",
         "grafana",
         "metrics",

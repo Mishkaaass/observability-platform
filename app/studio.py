@@ -26,7 +26,14 @@ QUERIES = {
     "slow": '{service="workload"} | json | duration_ms > 300',
 }
 ROUTES = frozenset(
-    {"/api/status", "/api/validate", "/lab/slow", "/lab/fail", "/lab/order"}
+    {
+        "/api/status",
+        "/api/validate",
+        "/lab/slow",
+        "/lab/fail",
+        "/lab/order",
+        "/lab/canary",
+    }
 )
 MAX_BYTES = 2_000_000
 TRACE_ID = re.compile(r"[a-f0-9]{32}")

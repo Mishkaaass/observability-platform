@@ -40,7 +40,7 @@ SIGNALS = {
     "obs_canary_last_completed_timestamp_seconds": "stamp",
     "up": "up",
 }
-QUERY = " or ".join(f'{name}{{job="workload"}}' for name in SIGNALS)
+QUERY = '{job="workload",__name__=~"' + "|".join(SIGNALS) + '"}'
 QUERY += f' or ALERTS{{alertname="{ALERT}",alertstate="firing"}}'
 ERRORS = overview.BACKEND_ERRORS + (RuntimeError, HTTPException)
 
@@ -107,6 +107,11 @@ def signal():
         ):
             return None
         alerts = overview.read_backend("alerts")
+        alerts = [
+            a
+            for a in alerts
+            if datetime.fromisoformat(a["endsAt"]).timestamp() > time.time()
+        ]
         present = any(a["labels"].get("alertname") == ALERT for a in alerts)
         active = ALERT in overview.parse_alerts(alerts)
         if firing != present or firing != active:
@@ -221,7 +226,7 @@ class Drill:
                     phase="investigate",
                     detected_at=time.time(),
                     fault_trace=sample["trace_id"],
-                    message="Early warning received. Correlate metrics, logs and traces.",
+                    message="Early warning received. Correlate logs and traces.",
                 )
         elif phase == "recovering":
             data["recovery_ready"] = bool(
@@ -454,7 +459,8 @@ def screen():
         detect = data["detected_at"] - data["fault_at"]
         restore = data["resolved_at"] - data["detected_at"]
         detail += (
-            f"<p>Detection: {detect:.1f} s · Detection-to-verification: {restore:.1f} s.</p>"
+            f"<p>Detection: {detect:.1f} s · "
+            f"Detection-to-verification: {restore:.1f} s.</p>"
             "<p>Customer traffic was not routed to the synthetic candidate. "
             "No claim is made about a real production outage.</p>"
         )
@@ -472,9 +478,10 @@ def screen():
             "Your runbook",
             "<ol><li>Establish a baseline; allow the candidate to start.</li>"
             "<li>Wait for the real Alertmanager warning, not a customer complaint.</li>"
-            "<li>Follow the same trace through Loki and Tempo; identify the bottleneck.</li>"
+            "<li>Follow the trace through Loki and Tempo; find the bottleneck.</li>"
             "<li>Select a repair. Silencing alerts is not a repair.</li>"
-            "<li>Verify fresh good probes and alert resolution. Stop if unsure.</li></ol>"
+            "<li>Verify fresh good probes and alert resolution. Stop if unsure.</li>"
+            "</ol>"
             "<p>Enable live refresh or use Refresh. The exercise expires after five "
             "minutes; only bounded local synthetic requests are generated.</p>",
         )
