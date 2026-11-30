@@ -51,5 +51,6 @@ docker compose exec -T starter python3 - < scripts/verify-log-hops.py
 python3 scripts/integration-observability.py logs
 python3 scripts/verify-traces.py
 python3 scripts/verify-hub.py
+python3 scripts/verify-oncall.py
 python3 scripts/incident_drill.py down
 python3 scripts/incident_drill.py recover

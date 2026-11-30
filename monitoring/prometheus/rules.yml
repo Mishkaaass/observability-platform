@@ -18,6 +18,20 @@ groups:
           severity: warning
         annotations:
           summary: More than 10 percent of workload requests fail
+  - name: synthetic-canary
+    rules:
+      - alert: CanaryLatencyWarning
+        expr: |
+          (obs_canary_last_duration_seconds{job="workload"} > 0.25)
+          and (obs_canary_last_status_code{job="workload"} == 200)
+          and (obs_canary_last_completed_timestamp_seconds{job="workload"} > 0)
+          and (time() - obs_canary_last_completed_timestamp_seconds{job="workload"} < 15)
+          and (up{job="workload"} == 1)
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: Synthetic deployment probe latency exceeds 250 ms
   - name: request-availability-slo
     rules:
       - record: lab:slo_eligible_requests:1m

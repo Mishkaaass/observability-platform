@@ -135,6 +135,10 @@ def test_learning_navigation(monkeypatch):
                         ("healthy", 300),
                     ]
                     assert page.evaluate("window.liveTestMarker") == 42
+                    nav.get_by_role("link", name="On-call incident lab").click()
+                    expect(
+                        page.get_by_role("button", name="Start drill")
+                    ).to_be_visible()
                     nav.get_by_role("link", name="Traffic lab").click()
                     expect(page.get_by_role("link", name="Pause live")).to_be_visible()
                     page.get_by_role("link", name="Pause live").click()
