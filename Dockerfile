@@ -4,6 +4,10 @@ FROM python:3.14-slim@sha256:22eafb370920ad8b429e0aec3fff433e0669968519f5d60469d
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
        zlib1g apt libapt-pkg7.0 gzip libpcre2-8-0 libsqlite3-0 perl-base libzstd1 \
+       libssl3t64 openssl openssl-provider-legacy \
+    && for package in libssl3t64 openssl openssl-provider-legacy; do \
+         dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge 3.5.10-1~deb13u1 || exit 1; \
+       done \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge 3.0.4 \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libapt-pkg7.0)" ge 3.0.4 \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge 1.5.7+dfsg-1+deb13u1 \
