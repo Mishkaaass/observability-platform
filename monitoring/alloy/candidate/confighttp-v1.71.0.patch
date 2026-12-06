@@ -1,0 +1,227 @@
+diff --git a/internal/component/otelcol/config_http.go b/internal/component/otelcol/config_http.go
+--- a/internal/component/otelcol/config_http.go
++++ b/internal/component/otelcol/config_http.go
+@@ -70,8 +70,10 @@
+ 		return configoptional.None[otelconfighttp.ServerConfig](), nil
+ 	}
+ 
+-	if args.KeepAlivesEnabled != nil && !*args.KeepAlivesEnabled && args.Keepalive != nil {
+-		return configoptional.None[otelconfighttp.ServerConfig](), fmt.Errorf("keep_alives_enabled can't be false when keepalive is also configured; keepalive always re-enables keep-alives")
++	// v1.71.0 no longer exposes a server-side disable-keepalive field.
++	// Reject an explicit disabled configuration rather than silently enabling it.
++	if args.KeepAlivesEnabled != nil && !*args.KeepAlivesEnabled {
++		return configoptional.None[otelconfighttp.ServerConfig](), fmt.Errorf("keep_alives_enabled=false is unsupported by this v1.71.0 lab candidate")
+ 	}
+ 
+ 	// If auth is set by the user retrieve the associated extension from the handler.
+@@ -90,26 +92,25 @@
+ 		})
+ 	}
+ 
+-	// Default true boolean
+-	keepAliveEnabled := true
+-	if args.KeepAlivesEnabled != nil {
+-		keepAliveEnabled = *args.KeepAlivesEnabled
++	keepalive := args.Keepalive.Convert()
++	if args.Keepalive == nil {
++		keepalive = configoptional.Some(otelconfighttp.KeepaliveServerConfig{
++			IdleTimeout: args.IdleTimeout,
++		})
+ 	}
+ 
+ 	return configoptional.Some(otelconfighttp.ServerConfig{
+ 		NetAddr:               confignet.AddrConfig{Endpoint: args.Endpoint, Transport: confignet.TransportTypeTCP},
+ 		TLS:                   args.TLS.Convert(),
+-		KeepAlivesEnabled:     keepAliveEnabled, //nolint:staticcheck // migrate to confighttp Keepalive
+ 		CORS:                  args.CORS.Convert(),
+ 		MaxRequestBodySize:    int64(args.MaxRequestBodySize),
+ 		IncludeMetadata:       args.IncludeMetadata,
+ 		CompressionAlgorithms: copyStringSlice(args.CompressionAlgorithms),
+ 		Auth:                  authentication,
+-		IdleTimeout:           args.IdleTimeout, //nolint:staticcheck // migrate to confighttp Keepalive
+ 		ReadHeaderTimeout:     args.ReadHeaderTimeout,
+ 		WriteTimeout:          args.WriteTimeout,
+ 		ReadTimeout:           args.ReadTimeout,
+-		Keepalive:             args.Keepalive.Convert(),
++		Keepalive:             keepalive,
+ 	}), nil
+ }
+ 
+@@ -286,6 +287,15 @@
+ 		opaqueHeaders.Set(headerName, configopaque.String(headerVal))
+ 	}
+ 
++	keepalive := args.Keepalive.Convert()
++	if args.Keepalive == nil && !args.DisableKeepAlives {
++		keepalive = configoptional.Some(otelconfighttp.KeepaliveClientConfig{
++			IdleConnTimeout:     args.IdleConnTimeout,
++			MaxIdleConns:        args.MaxIdleConns,
++			MaxIdleConnsPerHost: args.MaxIdleConnsPerHost,
++		})
++	}
++
+ 	v := otelconfighttp.ClientConfig{
+ 		Endpoint: args.Endpoint,
+ 
+@@ -299,11 +309,7 @@
+ 		WriteBufferSize:      int(args.WriteBufferSize),
+ 		Timeout:              args.Timeout,
+ 		Headers:              opaqueHeaders,
+-		MaxIdleConns:         args.MaxIdleConns,        //nolint:staticcheck // migrate to confighttp Keepalive
+-		MaxIdleConnsPerHost:  args.MaxIdleConnsPerHost, //nolint:staticcheck // migrate to confighttp Keepalive
+ 		MaxConnsPerHost:      args.MaxConnsPerHost,
+-		IdleConnTimeout:      args.IdleConnTimeout,   //nolint:staticcheck // migrate to confighttp Keepalive
+-		DisableKeepAlives:    args.DisableKeepAlives, //nolint:staticcheck // migrate to confighttp Keepalive
+ 		HTTP2ReadIdleTimeout: args.HTTP2ReadIdleTimeout,
+ 		HTTP2PingTimeout:     args.HTTP2PingTimeout,
+ 		ForceAttemptHTTP2:    args.ForceAttemptHTTP2,
+@@ -311,7 +317,7 @@
+ 		Auth: authentication,
+ 
+ 		Cookies:   args.Cookies.Convert(),
+-		Keepalive: args.Keepalive.Convert(),
++		Keepalive: keepalive,
+ 	}
+ 
+ 	if args.CompressionParams != nil {
+diff --git a/internal/component/otelcol/exporter/datadog/config/config_datadog.go b/internal/component/otelcol/exporter/datadog/config/config_datadog.go
+--- a/internal/component/otelcol/exporter/datadog/config/config_datadog.go
++++ b/internal/component/otelcol/exporter/datadog/config/config_datadog.go
+@@ -10,6 +10,7 @@
+ 	"go.opentelemetry.io/collector/config/confighttp"
+ 	"go.opentelemetry.io/collector/config/confignet"
+ 	"go.opentelemetry.io/collector/config/configopaque"
++	"go.opentelemetry.io/collector/config/configoptional"
+ 	"go.opentelemetry.io/collector/config/configtls"
+ )
+ 
+@@ -33,17 +34,23 @@
+ 		return nil
+ 	}
+ 
++	keepalive := configoptional.None[confighttp.KeepaliveClientConfig]()
++	if !args.DisableKeepAlives {
++		keepalive = configoptional.Some(confighttp.KeepaliveClientConfig{
++			IdleConnTimeout:     args.IdleConnTimeout,
++			MaxIdleConns:        args.MaxIdleConns,
++			MaxIdleConnsPerHost: args.MaxIdleConnsPerHost,
++		})
++	}
++
+ 	return &confighttp.ClientConfig{
+ 		Endpoint:            "",
+ 		Headers:             nil,
+ 		ReadBufferSize:      args.ReadBufferSize,
+ 		WriteBufferSize:     args.WriteBufferSize,
+ 		Timeout:             args.Timeout,
+-		MaxIdleConns:        args.MaxIdleConns,        //nolint:staticcheck // migrate to confighttp Keepalive
+-		MaxIdleConnsPerHost: args.MaxIdleConnsPerHost, //nolint:staticcheck // migrate to confighttp Keepalive
+ 		MaxConnsPerHost:     args.MaxConnsPerHost,
+-		IdleConnTimeout:     args.IdleConnTimeout,   //nolint:staticcheck // migrate to confighttp Keepalive
+-		DisableKeepAlives:   args.DisableKeepAlives, //nolint:staticcheck // migrate to confighttp Keepalive
++		Keepalive:           keepalive,
+ 		TLS: configtls.ClientConfig{
+ 			InsecureSkipVerify: args.InsecureSkipVerify,
+ 		},
+diff --git a/internal/component/otelcol/config_http_test.go b/internal/component/otelcol/config_http_test.go
+--- a/internal/component/otelcol/config_http_test.go
++++ b/internal/component/otelcol/config_http_test.go
+@@ -22,8 +22,8 @@
+ 
+ 	server := cfg.Get()
+ 	require.NotNil(t, server)
+-	//nolint:staticcheck // IdleTimeout remains the source of truth for an already-unmarshaled ServerConfig.
+-	require.Equal(t, time.Duration(0), server.IdleTimeout)
++	require.True(t, server.Keepalive.HasValue())
++	require.Equal(t, time.Duration(0), server.Keepalive.Get().IdleTimeout)
+ 	require.Equal(t, time.Duration(0), server.ReadHeaderTimeout)
+ 	require.Equal(t, time.Duration(0), server.WriteTimeout)
+ 	require.Equal(t, time.Duration(0), server.ReadTimeout)
+@@ -49,7 +49,8 @@
+ 		args := &otelcol.HTTPClientArguments{}
+ 		cfg, err := args.Convert()
+ 		require.NoError(t, err)
+-		require.False(t, cfg.Keepalive.HasValue())
++		require.True(t, cfg.Keepalive.HasValue())
++		require.Equal(t, time.Duration(0), cfg.Keepalive.Get().IdleConnTimeout)
+ 	})
+ 
+ 	t.Run("set", func(t *testing.T) {
+@@ -92,7 +93,8 @@
+ 		args := &otelcol.HTTPServerArguments{}
+ 		cfg, err := args.Convert()
+ 		require.NoError(t, err)
+-		require.False(t, cfg.Get().Keepalive.HasValue())
++		require.True(t, cfg.Get().Keepalive.HasValue())
++		require.Equal(t, time.Duration(0), cfg.Get().Keepalive.Get().IdleTimeout)
+ 	})
+ 
+ 	t.Run("set", func(t *testing.T) {
+@@ -136,8 +138,8 @@
+ 
+ 	server := cfg.Get()
+ 	require.NotNil(t, server)
+-	//nolint:staticcheck // IdleTimeout remains the source of truth for an already-unmarshaled ServerConfig.
+-	require.Equal(t, 2*time.Minute, server.IdleTimeout)
++	require.True(t, server.Keepalive.HasValue())
++	require.Equal(t, 2*time.Minute, server.Keepalive.Get().IdleTimeout)
+ 	require.Equal(t, 10*time.Second, server.ReadTimeout)
+ 	require.Equal(t, 45*time.Second, server.WriteTimeout)
+ 	require.Equal(t, 15*time.Second, server.ReadHeaderTimeout)
+@@ -209,3 +211,26 @@
+ 		(&otelcol.HTTPClientArguments{}).LogDeprecations(nil)
+ 	})
+ }
++
++// Lab-specific compatibility tests for the v1.71.0 migration.
++func TestLabSecurityHTTPKeepalive(t *testing.T) {
++	legacy := &otelcol.HTTPClientArguments{
++		IdleConnTimeout: 37 * time.Second,
++		MaxIdleConns: 23,
++		MaxIdleConnsPerHost: 5,
++	}
++	cfg, err := legacy.Convert()
++	require.NoError(t, err)
++	require.True(t, cfg.Keepalive.HasValue())
++	require.Equal(t, 37*time.Second, cfg.Keepalive.Get().IdleConnTimeout)
++	require.Equal(t, 23, cfg.Keepalive.Get().MaxIdleConns)
++	require.Equal(t, 5, cfg.Keepalive.Get().MaxIdleConnsPerHost)
++	legacy.DisableKeepAlives = true
++	cfg, err = legacy.Convert()
++	require.NoError(t, err)
++	require.False(t, cfg.Keepalive.HasValue())
++
++	disabled := false
++	_, err = (&otelcol.HTTPServerArguments{KeepAlivesEnabled: &disabled}).Convert()
++	require.Error(t, err)
++}
+diff --git a/internal/component/otelcol/exporter/datadog/config/config_datadog_test.go b/internal/component/otelcol/exporter/datadog/config/config_datadog_test.go
+--- a/internal/component/otelcol/exporter/datadog/config/config_datadog_test.go
++++ b/internal/component/otelcol/exporter/datadog/config/config_datadog_test.go
+@@ -4,6 +4,7 @@
+ 
+ import (
+ 	"testing"
++	"time"
+ 
+ 	datadog_config "github.com/grafana/alloy/internal/component/otelcol/exporter/datadog/config"
+ 
+@@ -221,3 +222,18 @@
+ 		})
+ 	}
+ }
++
++func TestLabSecurityDatadogKeepalive(t *testing.T) {
++	args := &datadog_config.DatadogClientArguments{
++		IdleConnTimeout: 29 * time.Second,
++		MaxIdleConns: 17,
++		MaxIdleConnsPerHost: 3,
++	}
++	cfg := args.Convert()
++	require.True(t, cfg.Keepalive.HasValue())
++	require.Equal(t, 29*time.Second, cfg.Keepalive.Get().IdleConnTimeout)
++	require.Equal(t, 17, cfg.Keepalive.Get().MaxIdleConns)
++	require.Equal(t, 3, cfg.Keepalive.Get().MaxIdleConnsPerHost)
++	args.DisableKeepAlives = true
++	require.False(t, args.Convert().Keepalive.HasValue())
++}

@@ -9,6 +9,13 @@ WORKDIR /src
 RUN git clone --depth 1 --branch v1.22.0 https://github.com/grafana/alloy.git alloy \
     && test "$(git -C alloy rev-parse HEAD)" = 3e1d273630813f778e360861019193863ab91b2e
 WORKDIR /src/alloy
+COPY confighttp-v1.71.0.patch /tmp/confighttp-v1.71.0.patch
+RUN git apply --check /tmp/confighttp-v1.71.0.patch \
+    && git apply /tmp/confighttp-v1.71.0.patch \
+    && gofmt -w internal/component/otelcol/config_http.go \
+         internal/component/otelcol/config_http_test.go \
+         internal/component/otelcol/exporter/datadog/config/config_datadog.go \
+         internal/component/otelcol/exporter/datadog/config/config_datadog_test.go
 # Explicit fixed module versions in both modules. Retain module checksum verification.
 RUN --mount=type=cache,target=/go/pkg/mod,sharing=locked \
     go get go.opentelemetry.io/collector/config/configgrpc@v1.71.0 \
@@ -27,10 +34,25 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=locked \
     cd collector \
     && go list -mod=mod -deps \
        -tags "gore2regex netgo embedalloyui promtail_journal_enabled" . > /tmp/alloy-packages.txt \
+    && go list -mod=mod -test -deps \
+       -tags "gore2regex netgo embedalloyui promtail_journal_enabled" \
+       github.com/grafana/alloy/internal/component/otelcol \
+       github.com/grafana/alloy/internal/component/otelcol/exporter/datadog/config \
+       > /tmp/alloy-test-packages.txt \
     && go mod verify \
     && go list -mod=readonly -m all > /tmp/alloy-modules.txt \
     && cd .. \
     && git diff -- go.mod go.sum collector/go.mod collector/go.sum > /tmp/alloy-module-changes.patch
+
+# Fail early on the changed API before spending resources on the full binary.
+RUN --mount=type=cache,target=/root/.cache/go-build,sharing=locked \
+    --mount=type=cache,target=/go/pkg/mod,sharing=locked \
+    cd collector \
+    && go test -mod=readonly -count=1 \
+       -tags "gore2regex netgo embedalloyui promtail_journal_enabled" \
+       -run '^(TestHTTP|TestKeepalive|TestLabSecurity)' \
+       github.com/grafana/alloy/internal/component/otelcol \
+       github.com/grafana/alloy/internal/component/otelcol/exporter/datadog/config
 
 # The pinned release includes generated collector source. Do not regenerate
 # it from the older upstream builder manifest and undo the security updates.
@@ -53,6 +75,7 @@ COPY --from=build /tmp/alloy-buildinfo.txt /usr/share/doc/alloy/lab-buildinfo.tx
 COPY --from=build /tmp/alloy-modules.txt /usr/share/doc/alloy/lab-modules.txt
 COPY --from=build /tmp/alloy-module-changes.patch /usr/share/doc/alloy/lab-module-changes.patch
 COPY --from=build /src/alloy/LICENSE /usr/share/doc/alloy/LICENSE
+COPY --from=build /tmp/confighttp-v1.71.0.patch /usr/share/doc/alloy/lab-confighttp-compat.patch
 
 # Flatten the runtime so the superseded vulnerable binary is not shipped in
 # an earlier layer. Preserve the vendor filesystem and existing UID/GID layout.

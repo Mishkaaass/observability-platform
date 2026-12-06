@@ -35,3 +35,18 @@ resolved module graph and changes to upstream module manifests for review.
 The compilation itself remains read-only and the final binary must still
 contain the exact fixed versions. No checksum or vulnerability verification
 is disabled. This is a candidate, not a verified security release.
+
+## Candidate build iteration 3
+
+Run 47643261091 resolved the missing checksums and compiled far enough to
+identify a real API incompatibility: confighttp v1.71.0 removed the legacy
+HTTP client/server keepalive fields. The narrow patch is applied only to the
+pinned vendor source; it maps the legacy client values to the new optional
+keepalive block and preserves explicit client disable behavior, server idle
+timeout and explicit block precedence. The upstream v1.71.0 ServerConfig no
+longer supports disabling keepalives programmatically, so an explicit false
+server setting is rejected instead of being silently enabled. The lab's
+actual receiver does not set that option. Datadog's unused adapter is updated
+for compilation. Run targeted compatibility tests before compiling the full
+binary; unchanged Trivy scan and isolated real config validation follow.
+This remains unofficial and unverified; it does not change the Compose pin.
