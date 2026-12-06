@@ -26,14 +26,23 @@ docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus check co
 docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus test rules /etc/prometheus/rules-test.yml
 docker compose run --rm --no-deps --entrypoint /bin/amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
 docker compose run --rm --no-deps loki -config.file=/etc/loki/local-config.yaml -verify-config=true
-docker compose run --rm --no-deps alloy validate /etc/alloy/config.alloy
 # Build and scan the actual runtime images before starting any of them.
-docker compose build starter studio grafana inventory
-for service in starter studio grafana inventory; do
-  image="$(docker image inspect "$COMPOSE_PROJECT_NAME-$service" --format '{{.Id}}')"
-  test -n "$image"
-  sh scripts/scan-image.sh "$image"
+docker compose build starter studio grafana inventory alloy
+# Scan every locally built image, even if an earlier image fails. Do not
+# start any runtime container unless the aggregate scan result is clean.
+failed=0
+for service in starter studio grafana inventory alloy; do
+  echo "Checking exact locally built image for service: $service"
+  if ! image="$(docker image inspect "$COMPOSE_PROJECT_NAME-$service" --format '{{.Id}}')" ||
+     [[ -z "$image" ]] || ! sh scripts/scan-image.sh "$image"; then
+    failed=1
+    echo "[FAIL] Runtime scan: $service"
+  else
+    echo "[PASS] Runtime scan: $service"
+  fi
 done
+test "$failed" -eq 0
+docker compose run --rm --no-deps alloy validate --config=/etc/otelcol/config.yaml
 docker compose up -d --no-build --pull never
 .venv/bin/python scripts/lab.py check
 python3 scripts/integration-observability.py slo-empty
@@ -45,8 +54,9 @@ python3 scripts/generate_traffic.py failure --count 12
 python3 scripts/generate_traffic.py slow --count 6
 python3 scripts/integration-observability.py metrics
 python3 scripts/integration-observability.py slo-burn
-# Verify each hop without publishing Loki or Alloy ports or pushing fake logs.
-docker compose exec -T alloy sh -ec 'id; test -r /var/log/observability/workload.jsonl; test -s /var/log/observability/workload.jsonl; wc -l /var/log/observability/workload.jsonl'
+# The vendor binary has a shell-free runtime. The workload file and its
+# actual delivery to Loki are independently checked below.
+docker compose exec -T alloy /otelcol-contrib --version
 docker compose exec -T starter python3 - < scripts/verify-log-hops.py
 python3 scripts/integration-observability.py logs
 python3 scripts/verify-traces.py

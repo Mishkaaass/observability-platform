@@ -33,3 +33,7 @@ Open http://127.0.0.1:18003/hub?tab=oncall and follow the
 [on-call runbook](ONCALL_LAB.md). For an existing lab, stop it, pull the new
 main with `git pull --ff-only`, and run the same launcher `start` command above.
 Do not use Studio-only `update`: Orders and monitoring rules also changed.
+
+## Collector maintenance update
+
+Use the full stop/pull/start upgrade in [collector maintenance](COLLECTOR_MAINTENANCE.md). The legacy Compose service name `alloy` now runs the official OpenTelemetry Collector Contrib release. No additional host ports or volume deletion are required.

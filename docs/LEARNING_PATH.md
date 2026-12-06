@@ -44,9 +44,9 @@ Only the official Prometheus plugin is included in the curated scanned
 image. Native Loki and Tempo plugins were excluded after blocking scan
 findings. Use their dedicated Control Center views. See [image sources](IMAGE_SOURCES.md).
 
-## 4. Alloy and Loki — inspect an individual event
+## 4. OTel Collector and Loki — inspect an individual event
 
-The workload writes structured JSON to a dedicated rotating file. Alloy
+The workload writes structured JSON to a dedicated rotating file. OTel Collector
 reads and forwards it to internal Loki, not arbitrary host logs.
 Loki indexes bounded stream labels, not all JSON fields. Fixed filters:
 
@@ -62,7 +62,7 @@ status, duration and trace ID. Compare it with the measured error rate.
 ## 5. OpenTelemetry and Tempo — locate a slow operation
 
 OpenTelemetry propagates trace context across Orders and Inventory.
-Alloy forwards spans to Tempo. Open a trace from the matching log or
+OTel Collector forwards spans to Tempo. Open a trace from the matching log or
 choose a traced order. Inspect orders.request, inventory.request,
 inventory.reserve and inventory.check. Parent spans include child work;
 do not sum their overlapping durations. See [tracing design](TRACING_DESIGN.md).

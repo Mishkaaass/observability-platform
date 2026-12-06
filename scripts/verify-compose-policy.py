@@ -29,6 +29,7 @@ BUILDS = {
     "studio": ".",
     "inventory": ".",
     "grafana": "monitoring/grafana",
+    "alloy": "monitoring/collector",
 }
 BINDS = {
     "prometheus": {"monitoring/prometheus": "/etc/prometheus"},
@@ -38,7 +39,7 @@ BINDS = {
         "monitoring/grafana/dashboards": "/etc/grafana/lab-dashboards",
     },
     "loki": {"monitoring/loki/loki.yml": "/etc/loki/local-config.yaml"},
-    "alloy": {"monitoring/alloy/config.alloy": "/etc/alloy/config.alloy"},
+    "alloy": {"monitoring/collector/config.yaml": "/etc/otelcol/config.yaml"},
     "tempo": {"monitoring/tempo/tempo.yml": "/etc/tempo/tempo.yml"},
 }
 DATA = {

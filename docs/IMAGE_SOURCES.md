@@ -102,3 +102,35 @@ image and nine-service runtime passed the seven gates on merged main `aef11f3`
 ([run 46265419788](https://github.com/Mishkaaass/observability-platform/actions/runs/46265419788)).
 Native Loki/Tempo plugins are still excluded. The current pinned images
 remain subject to the same scan policy on every integration run.
+
+## 2026-12-06 Collector replacement candidate
+
+The Alloy image recorded above is historical. GHSA-vf52-ppm4-c35w blocks it
+under the existing fixed-HIGH policy. The replacement builds a shell-free image
+from the official OpenTelemetry Collector Contrib 0.166.0 release archives
+(pinned SHA-256 in monitoring/collector/fetch_release.py), with the same pinned
+Python builder used elsewhere. Four direct pinned monitoring images and all
+five locally built runtime images are scanned before execution. The upstream
+OTLP receiver module requests configgrpc/confighttp v1.72.0. Actual binary
+scans and full integration remain mandatory. No scanner exception or mutable
+runtime tag is used. See [collector maintenance](COLLECTOR_MAINTENANCE.md).
+
+## Grafana security candidate (2026-12-06)
+
+Runs 47646386342 and 47646444140 passed the pinned monitoring-image scan but
+blocked the previously reviewed Grafana runtime on newly fixable Alpine
+busybox/OpenSSL findings and OpenFGA CVE-2026-137181 (v1.18.3; fixed v1.23.0).
+Grafana upstream merged the dependency fix on 2026-12-01 in
+[856bcd8](https://github.com/grafana/grafana/commit/856bcd8b1120ba2044ca9365eda0aad6e30441fc).
+The latest stable v13.3.2 still declares v1.18.3. The replacement is a
+**development snapshot**, not a stable release, using the pinned official
+[nightly full index](https://hub.docker.com/layers/grafana/grafana/nightly/images/sha256-7ee24525bc6d5096bf0fd8fc08531dcb5989d8ba65565ec7a8dae785ba416517)
+(52f9946b...) solely as a plugin source and the official
+[nightly distroless-slim index](https://hub.docker.com/layers/grafana/grafana/nightly-distroless-slim/images/sha256-c66174bec95192b924a1569cd793000320b61f5263c493c51b63b9c3fb66768a)
+(8b42675f...) as the runtime. The full digests are in the Dockerfile.
+The vendor image build is newer than the upstream fix; its actual binary
+and the single retained Prometheus plugin must pass the unchanged Trivy gate.
+No Alpine package or embedded authorization library exception is allowed.
+A fresh disposable lab must prove Grafana datasource queries and all prior
+exercises. Existing Grafana databases may migrate; back up the stopped volume
+before upgrading. Prefer a fixed stable vendor image when available.

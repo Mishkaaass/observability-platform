@@ -132,8 +132,11 @@ def query_loki(view: View):
             raise RuntimeError("Loki query failed")
         events = []
         for stream in data["data"]["result"]:
-            for _, line in stream["values"]:
-                event = sanitize(json.loads(line))
+            for entry in stream["values"]:
+                # Native OTLP results can include optional structured metadata.
+                if not isinstance(entry, list) or len(entry) not in (2, 3):
+                    raise ValueError("Invalid Loki log entry")
+                event = sanitize(json.loads(entry[1]))
                 if event is not None:
                     events.append(event)
         events.sort(
@@ -248,7 +251,8 @@ def home(view: View = "all"):
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<title>SRE Studio</title><link rel="stylesheet" href="/style.css">'
         "<main><h1>SRE Studio — Centralized Logs</h1>"
-        "<p>Real workload events from Alloy and Loki. Read-only local lab.</p>"
+        "<p>Real workload events from the OTel Collector and Loki. "
+        "Read-only local lab.</p>"
         '<nav><a href="/hub">Control Center</a><a href="/learn">Engineering Lab</a>'
         '<a href="/overview">Live overview</a>'
         '<a href="/legacy/logs?view=all">All requests</a>'

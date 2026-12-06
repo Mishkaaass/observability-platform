@@ -45,7 +45,7 @@ interpreter. Browser fixture tests are distinct from real Docker integration.
 | 19090 | Native Prometheus |
 | 19093 | Native Alertmanager |
 
-All are bound to 127.0.0.1. Inventory, Loki, Tempo and Alloy remain internal.
+All are bound to 127.0.0.1. Inventory, Loki, Tempo and OTel Collector remain internal.
 Do not forward ports to other machines.
 
 ## Resource checks and troubleshooting

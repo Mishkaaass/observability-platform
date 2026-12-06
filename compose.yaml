@@ -139,7 +139,12 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=32m
   alloy:
-    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+    # Legacy service key preserves the existing project's scope and OTLP DNS.
+    # The runtime is the official OpenTelemetry Collector Contrib release.
+    build:
+      context: ./monitoring/collector
+    environment:
+      GOMEMLIMIT: 384MiB
     user: "473:473"
     networks: [default, trace-backend]
     group_add: ["10001"]
@@ -149,15 +154,9 @@ services:
       loki:
         condition: service_started
     command:
-      - run
-      - --storage.path=/var/lib/alloy/data
-      - --server.http.listen-addr=127.0.0.1:12345
-      - --server.http.enable-pprof=false
-      - --server.http.disable-support-bundle=true
-      - --disable-reporting
-      - /etc/alloy/config.alloy
+      - --config=/etc/otelcol/config.yaml
     volumes:
-      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ./monitoring/collector/config.yaml:/etc/otelcol/config.yaml:ro
       - type: volume
         source: workload-logs
         target: /var/log/observability

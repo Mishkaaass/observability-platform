@@ -4,7 +4,7 @@
 
 Imagine a food delivery service: orders are coming in, some are slow, and some fail. How do you know what broke, where it broke, and whether it is fixed?
 
-Observability Platform combines **Prometheus, Grafana, Loki, Alloy, Alertmanager, OpenTelemetry, Tempo and FastAPI** in a reproducible local lab. Start real synthetic orders from the **Control Center**, inspect measurements and individual events, follow requests across services, and learn how engineers handle reliability incidents.
+Observability Platform combines **Prometheus, Grafana, Loki, OpenTelemetry Collector, Alertmanager, Tempo and FastAPI** in a reproducible local lab. Start real synthetic orders from the **Control Center**, inspect measurements and individual events, follow requests across services, and learn how engineers handle reliability incidents.
 
 No AWS account, Kubernetes cluster or paid service is required.
 
@@ -84,6 +84,18 @@ Startup checks the resolved Compose policy, the local engine, existing project
 scope, all nine running containers and actual service APIs. It preserves
 named volumes. It does not start traffic automatically.
 
+## Collector security maintenance
+
+The official OpenTelemetry Collector Contrib 0.166.0 binary replaces the
+blocked Alloy v1.22.0 runtime. Its release archive is pinned by SHA-256 for
+Linux amd64 and arm64. Logs use Loki's native OTLP endpoint and traces still
+reach Tempo. The Compose key `alloy` remains solely for upgrade and DNS
+compatibility. The new candidate must pass the full security and integration
+gates before merging. See [collector maintenance](docs/COLLECTOR_MAINTENANCE.md).
+
+For an existing checkout, stop the lab, pull the new main, and use the full
+launcher `start`, not Studio-only `update`. Keep the existing volumes.
+
 ## New: proactive on-call incident lab
 
 **Catch a regression before routing customers to it.** In Control Center,
@@ -153,7 +165,7 @@ flowchart LR
   S -->|bounded order session| A[Orders API]
   A -->|HTTP and trace context| I[Inventory API]
   P[Prometheus] -->|scrape metrics| A
-  A -->|JSON log file and spans| C[Alloy]
+  A -->|JSON log file and spans| C[OTel Collector]
   I -->|spans| C
   C --> L[(Loki)]
   C --> T[(Tempo)]
@@ -171,7 +183,7 @@ flowchart LR
 | Orders / Inventory | Real HTTP workload and service-to-service call. |
 | Prometheus | Collect numeric measurements, store time series, evaluate rules. |
 | Grafana | Query measurements and render dashboards; not a second metrics store. |
-| Alloy / Loki | Collect and forward structured events; Loki stores and queries them. |
+| OpenTelemetry Collector / Loki | Collect and forward structured events; Loki stores and queries them. |
 | OpenTelemetry / Tempo | Propagate trace context and store linked operations. |
 | Alertmanager | Receive and group alerts from Prometheus; no external delivery configured. |
 
