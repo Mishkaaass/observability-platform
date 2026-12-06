@@ -28,11 +28,20 @@ docker compose run --rm --no-deps --entrypoint /bin/amtool alertmanager check-co
 docker compose run --rm --no-deps loki -config.file=/etc/loki/local-config.yaml -verify-config=true
 # Build and scan the actual runtime images before starting any of them.
 docker compose build starter studio grafana inventory alloy
+# Scan every locally built image, even if an earlier image fails. Do not
+# start any runtime container unless the aggregate scan result is clean.
+failed=0
 for service in starter studio grafana inventory alloy; do
-  image="$(docker image inspect "$COMPOSE_PROJECT_NAME-$service" --format '{{.Id}}')"
-  test -n "$image"
-  sh scripts/scan-image.sh "$image"
+  echo "Checking exact locally built image for service: $service"
+  if ! image="$(docker image inspect "$COMPOSE_PROJECT_NAME-$service" --format '{{.Id}}')" ||
+     [[ -z "$image" ]] || ! sh scripts/scan-image.sh "$image"; then
+    failed=1
+    echo "[FAIL] Runtime scan: $service"
+  else
+    echo "[PASS] Runtime scan: $service"
+  fi
 done
+test "$failed" -eq 0
 docker compose run --rm --no-deps alloy validate --config=/etc/otelcol/config.yaml
 docker compose up -d --no-build --pull never
 .venv/bin/python scripts/lab.py check

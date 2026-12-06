@@ -42,3 +42,14 @@ Open http://127.0.0.1:18003/hub and run the existing logs, traces, and on-call
 drills. All seven required gates must pass. AMD64 CI is the target;
 ARM64 archive support does not certify ARM64 runtime behavior. A return
 to official fixed Alloy requires a separate reviewed and tested migration.
+
+## Grafana maintenance
+
+The same maintenance revision also replaces the newly vulnerable Grafana
+runtime with a digest-pinned official development snapshot. Stable v13.3.2
+still declares OpenFGA v1.18.3; upstream main includes the fixed v1.23.0.
+The exact snapshot and Prometheus plugin must pass security and integration
+checks; it is not a production release. Back up existing stopped Grafana
+state before upgrading, since a newer Grafana can migrate its SQLite schema.
+Do not downgrade that volume without restoring a compatible backup. See
+[image sources](IMAGE_SOURCES.md).

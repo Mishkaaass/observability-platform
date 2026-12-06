@@ -203,3 +203,8 @@ The vendor Collector binary is a candidate until the exact archive digest,
 final runtime image scan, real log delivery, linked traces, alerting and full
 on-call recovery pass on the maintenance revision. Earlier Alloy verification
 is historical; it does not certify the new runtime.
+
+All five built runtime images now receive an individual scan result in CI.
+A failure in any of them prevents the stack from starting. Grafana's
+new official development snapshot must pass the same policy and real
+Prometheus query before the maintenance PR is eligible to merge.
