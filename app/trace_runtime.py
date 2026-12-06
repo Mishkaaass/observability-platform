@@ -6,6 +6,7 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
+# The service retains its legacy DNS identity during the migration.
 OTLP_ENDPOINT = "http://alloy:4318/v1/traces"
 
 

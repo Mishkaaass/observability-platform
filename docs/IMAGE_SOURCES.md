@@ -102,3 +102,15 @@ image and nine-service runtime passed the seven gates on merged main `aef11f3`
 ([run 46265419788](https://github.com/Mishkaaass/observability-platform/actions/runs/46265419788)).
 Native Loki/Tempo plugins are still excluded. The current pinned images
 remain subject to the same scan policy on every integration run.
+
+## 2026-12-06 Collector replacement candidate
+
+The Alloy image recorded above is historical. GHSA-vf52-ppm4-c35w blocks it
+under the existing fixed-HIGH policy. The replacement builds a shell-free image
+from the official OpenTelemetry Collector Contrib 0.166.0 release archives
+(pinned SHA-256 in monitoring/collector/fetch_release.py), with the same pinned
+Python builder used elsewhere. Four direct pinned monitoring images and all
+five locally built runtime images are scanned before execution. The upstream
+OTLP receiver module requests configgrpc/confighttp v1.72.0. Actual binary
+scans and full integration remain mandatory. No scanner exception or mutable
+runtime tag is used. See [collector maintenance](COLLECTOR_MAINTENANCE.md).

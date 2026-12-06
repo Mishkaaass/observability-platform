@@ -492,7 +492,7 @@ def log_screen(events, view):
         )
     return (
         intro(
-            "Inspect individual requests recorded by Alloy and Loki. "
+            "Inspect individual requests recorded by OTel Collector and Loki. "
             "Open a trace to see where time was spent."
         )
         + panel("Loki query explorer", controls + query + sample + event_table(events))
@@ -729,7 +729,7 @@ def tools_screen():
             "Receives and groups active alerts.",
             "http://127.0.0.1:19093/",
         ),
-        ("Alloy", "Collects logs and spans and forwards them.", ""),
+        ("OTel Collector", "Collects logs and spans and forwards them.", ""),
         ("Loki", "Stores individual log events.", ""),
         ("Tempo", "Stores related spans for one request.", ""),
         ("OpenTelemetry", "Creates spans and propagates the trace ID.", ""),

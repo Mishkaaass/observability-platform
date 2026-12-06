@@ -1,8 +1,8 @@
 # Phase 3 — distributed traces
 
 Orders and Inventory are separate services. OpenTelemetry propagates W3C
-trace context over the fixed internal HTTP call, and exports spans to Alloy.
-Alloy forwards them to Tempo. Studio displays the four known operations,
+trace context over the fixed internal HTTP call, and exports spans to OTel Collector.
+OTel Collector forwards them to Tempo. Studio displays the four known operations,
 their parent IDs, actual timings, and HTTP status. The same generated trace
 ID is stored in a sanitized Loki log field, not an indexed label.
 

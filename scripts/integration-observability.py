@@ -209,7 +209,7 @@ def main():
             lambda: get(18003, "/health") == {"status": "ok"},
         )
         poll(
-            "Real HTTP 200 log reached Loki through Alloy and SRE Studio",
+            "Real HTTP 200 log reached Loki through OTel Collector and SRE Studio",
             lambda: matching_log(start, "/api/status", 200),
             timeout=180,
         )

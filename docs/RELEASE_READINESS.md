@@ -196,3 +196,10 @@ The new on-call exercise must pass the existing seven gates, the live Compose
 verification (including actual warning receipt, diagnosis, repair and recovery),
 and the existing exact-image CD scan. Only then may the versioned teaching-lab
 pre-release be created. This does not certify a production deployment.
+
+## Collector security maintenance gate
+
+The vendor Collector binary is a candidate until the exact archive digest,
+final runtime image scan, real log delivery, linked traces, alerting and full
+on-call recovery pass on the maintenance revision. Earlier Alloy verification
+is historical; it does not certify the new runtime.

@@ -17,7 +17,7 @@ MISSIONS = (
         "02 / Logs",
         "Find a failed request",
         "A metric is an aggregate. Loki stores the individual JSON event "
-        "collected by Alloy.",
+        "collected by OTel Collector.",
         "python3 scripts/generate_traffic.py failure --count 12",
         "Open the HTTP 503 log filter; find the route and timestamp.",
     ),
@@ -85,9 +85,9 @@ QUESTIONS = (
     ),
     (
         "Which tool collects the workload JSON file?",
-        ["Grafana", "Tempo", "Alloy"],
+        ["Grafana", "Tempo", "OTel Collector"],
         2,
-        "Alloy reads the dedicated file and forwards events to Loki.",
+        "OTel Collector reads the dedicated file and forwards events to Loki.",
     ),
     (
         "Which tool displays the RED metrics dashboard?",
@@ -105,7 +105,7 @@ QUESTIONS = (
         "Who evaluates rules and who receives the alerts?",
         [
             "Grafana evaluates, Loki receives",
-            "Tempo evaluates, Alloy receives",
+            "Tempo evaluates, OTel Collector receives",
             "Prometheus evaluates, Alertmanager receives",
         ],
         2,
