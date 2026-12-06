@@ -1,0 +1,87 @@
+# Only the dedicated workload file and explicit local SDK traces.
+extensions:
+  file_storage:
+    directory: /var/lib/alloy/data
+    fsync: true
+
+receivers:
+  filelog/workload:
+    include: [/var/log/observability/workload.jsonl]
+    start_at: beginning
+    storage: file_storage
+    include_file_name: false
+    resource:
+      service: workload
+      environment: local-lab
+    retry_on_failure:
+      enabled: true
+      max_elapsed_time: 30s
+    operators:
+      - type: regex_parser
+        regex: '"timestamp"\s*:\s*"(?P<event_timestamp>[^"]+)"'
+        parse_to: attributes
+        timestamp:
+          parse_from: attributes.event_timestamp
+          layout_type: gotime
+          layout: '2006-01-02T15:04:05.999999999Z07:00'
+        on_error: drop
+      - type: remove
+        field: attributes.event_timestamp
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        max_request_body_size: 1048576
+        read_timeout: 10s
+        read_header_timeout: 5s
+        write_timeout: 10s
+        keepalive:
+          idle_timeout: 30s
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 384
+    spike_limit_mib: 64
+  batch:
+    timeout: 1s
+    send_batch_size: 64
+    send_batch_max_size: 128
+
+exporters:
+  otlp_http/loki:
+    endpoint: http://loki:3100/otlp
+    timeout: 5s
+    compression: gzip
+    sending_queue:
+      enabled: true
+      queue_size: 64
+    retry_on_failure:
+      enabled: true
+      max_elapsed_time: 30s
+  otlp_grpc/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+    timeout: 5s
+    sending_queue:
+      enabled: true
+      queue_size: 64
+    retry_on_failure:
+      enabled: true
+      max_elapsed_time: 30s
+
+service:
+  extensions: [file_storage]
+  telemetry:
+    metrics:
+      level: none
+  pipelines:
+    logs:
+      receivers: [filelog/workload]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/loki]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_grpc/tempo]

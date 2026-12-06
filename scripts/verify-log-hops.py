@@ -57,9 +57,9 @@ def received_events():
     if data["status"] != "success":
         raise RuntimeError("Loki query failed")
     events = [
-        json.loads(line)
+        json.loads(entry[1])
         for stream in data["data"]["result"]
-        for _, line in stream["values"]
+        for entry in stream["values"]
     ]
     return any(e.get("route") == "/lab/fail" and e.get("status") == 503 for e in events)
 
@@ -73,4 +73,4 @@ if __name__ == "__main__":
     ):
         raise SystemExit("[FAIL] Workload file contains no real failure event")
     print(f"[PASS] Application wrote {len(entries)} JSON events", flush=True)
-    wait("Alloy forwarded actual HTTP 503 to Loki's internal API", received_events)
+    wait("Collector forwarded actual HTTP 503 to Loki's internal API", received_events)

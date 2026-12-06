@@ -1,0 +1,44 @@
+# Collector security maintenance
+
+The earlier Alloy runtime is blocked by GHSA-vf52-ppm4-c35w. Repeated source
+builds exposed API incompatibilities, so this candidate uses the official
+[Collector Contrib 0.166.0 release](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.166.0).
+The release API reports the exact archive SHA-256 values recorded in
+`monitoring/collector/fetch_release.py`. The vendor's
+[OTLP receiver go.mod](https://github.com/open-telemetry/opentelemetry-collector/blob/receiver/otlpreceiver/v0.166.0/receiver/otlpreceiver/go.mod)
+requests configgrpc and confighttp v1.72.0. Archive integrity is not signature
+verification; the complete resulting image must pass the unchanged Trivy
+policy before validation or execution.
+
+The shell-free image reads the dedicated, read-only rotating log file,
+preserves its JSON body and timestamp, persists file offsets, and sends logs
+to Loki's native OTLP endpoint with bounded index attributes. Python SDK
+traces follow the existing internal HTTP endpoint to the Collector and then
+Tempo via OTLP/gRPC. The nine-service Compose contract, non-root UID,
+network scope, memory/PID bounds and named volumes are retained. No new
+published ports, host socket, CVE exception, or disabled scan.
+
+The Compose service key and named volume retain the historical name `alloy`
+for safe project ownership and SDK DNS compatibility. The runtime is the
+OpenTelemetry Collector, not Grafana Alloy. The first migration may replay
+recent records because it uses a new file-offset database. No named volume
+is deleted; Loki's existing retention policy remains unchanged.
+
+## Upgrade
+
+Stop any live traffic session, then from the original checkout run:
+
+```sh
+python scripts/lab.py stop
+git pull --ff-only
+python scripts/lab.py start
+```
+
+Append `--linux-sudo` to both launcher commands only if previously needed
+and authorized. Use the same active venv and original Compose project.
+Stop on errors; do not delete volumes or force a checkout.
+
+Open http://127.0.0.1:18003/hub and run the existing logs, traces, and on-call
+drills. All seven required gates must pass. AMD64 CI is the target;
+ARM64 archive support does not certify ARM64 runtime behavior. A return
+to official fixed Alloy requires a separate reviewed and tested migration.
