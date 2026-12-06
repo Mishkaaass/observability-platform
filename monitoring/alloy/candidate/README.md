@@ -24,3 +24,14 @@ release when available. Upstream tracking: grafana/alloy#7857, #7858, #7859,
 
 Until remediation is verified, keep the existing lab isolated on localhost
 and stop unused services. Do not expose the collector to untrusted traffic.
+
+## Candidate build iteration 2
+
+Run 47642835749 downloaded the requested fixed modules but the read-only
+compile stopped because upgraded transitive dependencies lacked go.sum entries.
+Resolve the exact tagged collector package graph with normal Go checksum
+authentication before compilation; verify downloaded modules and retain the
+resolved module graph and changes to upstream module manifests for review.
+The compilation itself remains read-only and the final binary must still
+contain the exact fixed versions. No checksum or vulnerability verification
+is disabled. This is a candidate, not a verified security release.

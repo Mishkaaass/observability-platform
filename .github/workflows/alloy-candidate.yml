@@ -49,6 +49,12 @@ jobs:
             --security-opt no-new-privileges:true --user 473:473 \
             --memory 512m --pids-limit 256 --entrypoint /bin/cat \
             "$image" /usr/share/doc/alloy/lab-buildinfo.txt > candidate-buildinfo.txt
+          for name in lab-modules.txt lab-module-changes.patch; do
+            docker run --rm --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges:true --user 473:473 \
+              --memory 512m --pids-limit 256 --entrypoint /bin/cat \
+              "$image" "/usr/share/doc/alloy/$name" > "candidate-$name"
+          done
       - name: Retain verified candidate evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -56,5 +62,7 @@ jobs:
           path: |
             candidate-image-id.txt
             candidate-buildinfo.txt
+            candidate-lab-modules.txt
+            candidate-lab-module-changes.patch
           if-no-files-found: error
           retention-days: 7

@@ -20,6 +20,18 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=locked \
     && go mod verify
 RUN --mount=type=cache,target=/root/.npm,sharing=locked \
     cd internal/web/ui && npm ci --no-audit --no-fund && npm run build
+# Resolve the exact production package graph, including transitive checksums,
+# before the read-only build. The first candidate failed on missing go.sum
+# entries for upgraded Envoy and OpenTelemetry indirect dependencies.
+RUN --mount=type=cache,target=/go/pkg/mod,sharing=locked \
+    cd collector \
+    && go list -mod=mod -deps \
+       -tags "gore2regex netgo embedalloyui promtail_journal_enabled" . > /tmp/alloy-packages.txt \
+    && go mod verify \
+    && go list -mod=readonly -m all > /tmp/alloy-modules.txt \
+    && cd .. \
+    && git diff -- go.mod go.sum collector/go.mod collector/go.sum > /tmp/alloy-module-changes.patch
+
 # The pinned release includes generated collector source. Do not regenerate
 # it from the older upstream builder manifest and undo the security updates.
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=locked \
@@ -38,6 +50,8 @@ RUN --mount=type=cache,target=/root/.cache/go-build,sharing=locked \
 FROM grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189 AS patched
 COPY --from=build --chown=473:473 /src/alloy/build/alloy /bin/alloy
 COPY --from=build /tmp/alloy-buildinfo.txt /usr/share/doc/alloy/lab-buildinfo.txt
+COPY --from=build /tmp/alloy-modules.txt /usr/share/doc/alloy/lab-modules.txt
+COPY --from=build /tmp/alloy-module-changes.patch /usr/share/doc/alloy/lab-module-changes.patch
 COPY --from=build /src/alloy/LICENSE /usr/share/doc/alloy/LICENSE
 
 # Flatten the runtime so the superseded vulnerable binary is not shipped in
