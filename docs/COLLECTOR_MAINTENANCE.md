@@ -53,3 +53,7 @@ checks; it is not a production release. Back up existing stopped Grafana
 state before upgrading, since a newer Grafana can migrate its SQLite schema.
 Do not downgrade that volume without restoring a compatible backup. See
 [image sources](IMAGE_SOURCES.md).
+
+## 2026-12-18 refresh candidate
+
+Collector Contrib 0.167.0 replaces the historical 0.166.0 archive. The release API reports the exact Linux archive sizes and digests pinned in the fetcher. The unchanged Trivy and integration gates must pass. Loki 4.0.0-rc.7 is a major-version test candidate: use a fresh disposable lab with separate volumes, not existing Loki data. The earlier upgrade procedure applies only to compatible versions. See [image sources](IMAGE_SOURCES.md).

@@ -7,15 +7,15 @@ import tarfile
 from pathlib import Path
 from urllib.request import urlopen
 
-VERSION = "0.166.0"
+VERSION = "0.167.0"
 ASSETS = {
     "amd64": (
-        115397016,
-        "928cb39c115d428c53211818b7e33cd8b26810b8896dc74e0bd13b8d1457c391",
+        115536258,
+        "d18d46290e760f6bdd3bed1a5d867e3431609532f429976d70082f37418872b8",
     ),
     "arm64": (
-        104392525,
-        "595e0f99e24d6e161f6fb4a0deea28ac18c4b93c5a4ee482fd3c0f85cbf15582",
+        104339789,
+        "2d5c09d39b8bfb3d5d86c6d5646388ffbd59c08262129e1efa0e24a969ee14ad",
     ),
 }
 ROOT = "https://github.com/open-telemetry/opentelemetry-collector-releases"
