@@ -8,7 +8,7 @@ RUN python /tmp/fetch_release.py "$TARGETARCH" \
     && chown 473:473 /out/var/lib/alloy/data/.collector-state
 FROM scratch
 LABEL org.opencontainers.image.source="https://github.com/open-telemetry/opentelemetry-collector-releases"
-LABEL org.opencontainers.image.version="0.166.0"
+LABEL org.opencontainers.image.version="0.167.0"
 COPY --from=fetch /out/otelcol-contrib /otelcol-contrib
 COPY --from=fetch /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=fetch /out/var/ /var/

@@ -86,7 +86,7 @@ named volumes. It does not start traffic automatically.
 
 ## Collector security maintenance
 
-The official OpenTelemetry Collector Contrib 0.166.0 binary replaces the
+The official OpenTelemetry Collector Contrib 0.167.0 binary replaces the
 blocked Alloy v1.22.0 runtime. Its release archive is pinned by SHA-256 for
 Linux amd64 and arm64. Logs use Loki's native OTLP endpoint and traces still
 reach Tempo. The Compose key `alloy` remains solely for upgrade and DNS

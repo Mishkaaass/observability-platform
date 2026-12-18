@@ -134,3 +134,16 @@ No Alpine package or embedded authorization library exception is allowed.
 A fresh disposable lab must prove Grafana datasource queries and all prior
 exercises. Existing Grafana databases may migrate; back up the stopped volume
 before upgrading. Prefer a fixed stable vendor image when available.
+
+## 2026-12-18 security refresh — unverified candidates
+
+New scans flagged fixable HIGH findings in Go binaries. The official registry indexes are updated in compose.yaml and monitoring/grafana/Dockerfile. Pinning is not signature verification or proof that the binaries are fixed. Historical scan results above do not certify the new candidates.
+
+- [Prometheus main](https://hub.docker.com/layers/prom/prometheus/main/images/sha256-93857b55f3f526b84ab0164c2ef4b95a36a09a4eef375f4c1f869a0e3a2a9c01)
+- [Alertmanager main](https://hub.docker.com/layers/prom/alertmanager/main/images/sha256-f63a6c29a782cf103a804444c6139f7671ffb9b5179e0ad443af1c0526ddb9a0)
+- [Grafana full](https://hub.docker.com/layers/grafana/grafana/nightly/images/sha256-6ffb89e28c641450ff32dd4dc48dc70513534cb2efb61f8cd65e0dc2ee26e550) and [slim](https://hub.docker.com/layers/grafana/grafana/nightly-distroless-slim/images/sha256-4540ae93b165c76645dac223f462dd0b4a332b98e6aa0e01b16a3f0b6d59fefe), paired from the same vendor publication.
+- [Tempo snapshot](https://hub.docker.com/layers/grafana/tempo/main-37461db-2565-1/images/sha256-07fd3358131992818484f6884de7e724424e5ace4068bf7b19ea0a11ca2daba7)
+- [Loki 4.0.0-rc.7](https://github.com/grafana/loki/releases/tag/v4.0.0-rc.7) ([registry](https://hub.docker.com/layers/grafana/loki/4.0.0-rc.7/images/sha256-596df5704a02cc1fe2cbdc36354a22693a3b9a1f64598fd2fd4b74afa63c1fe1)): a major-version release candidate with the upstream Go security update, not a stable release. Use a fresh disposable lab with separate volumes; do not reuse existing Loki state. Prefer a compatible fixed stable release when available.
+- [Collector Contrib 0.167.0](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.167.0): exact release-API archive sizes and SHA-256 digests are pinned in the fetcher.
+
+All original vulnerability gates and full integration must pass before merging. Development builds are for the isolated educational lab, not production. Back up stopped Grafana data and do not downgrade migrated volumes in place.
