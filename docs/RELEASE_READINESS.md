@@ -208,3 +208,7 @@ All five built runtime images now receive an individual scan result in CI.
 A failure in any of them prevents the stack from starting. Grafana's
 new official development snapshot must pass the same policy and real
 Prometheus query before the maintenance PR is eligible to merge.
+
+## 2026-12-20 stable-source candidate
+
+See [stable-source candidate](STABLE_SOURCE_CANDIDATE.md) for the owner-reported failed stable image audit and the proposed source rebuilds. This is a candidate and does not supersede the remaining release gates. Do not promote until the exact runtime scans and integration pass.

@@ -11,7 +11,7 @@ cleanup() {
   if (( rc != 0 )); then
     echo '==== Disposable synthetic lab diagnostic (no external data) ===='
     docker compose ps -a || true
-    docker compose logs --no-color --tail=60 loki alloy grafana starter studio inventory tempo || true
+    docker compose logs --no-color --tail=60 prometheus alertmanager loki alloy grafana starter studio inventory tempo || true
   fi
   docker compose down -v --remove-orphans || {
     if (( rc == 0 )); then rc=1; fi
@@ -22,28 +22,62 @@ trap cleanup EXIT
 python3 -m venv .venv
 .venv/bin/python scripts/lab.py doctor
 docker compose config --quiet
-docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
-docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus test rules /etc/prometheus/rules-test.yml
-docker compose run --rm --no-deps --entrypoint /bin/amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
-docker compose run --rm --no-deps loki -config.file=/etc/loki/local-config.yaml -verify-config=true
-# Build and scan the actual runtime images before starting any of them.
-docker compose build starter studio grafana inventory alloy tempo
-# Scan every locally built image, even if an earlier image fails. Do not
-# start any runtime container unless the aggregate scan result is clean.
+# Validate the actual CLI flag combinations before expensive image builds.
+# `run` supports --pull never (and opt-in --build), not --no-build.
+docker compose run --rm --no-deps --pull never --entrypoint /bin/promtool --help >/dev/null
+docker compose up -d --no-build --pull never --help >/dev/null
+docker compose exec -T --help >/dev/null
+# Build and scan each runtime independently so a build failure cannot hide
+# other scan results. No runtime starts unless every build and scan succeeds.
 failed=0
-for service in starter studio grafana inventory alloy tempo; do
+services=(starter studio grafana inventory alloy prometheus alertmanager loki tempo)
+declare -A scanned_images=()
+for service in "${services[@]}"; do
+  echo "Building exact candidate for service: $service"
+  if ! docker compose --parallel 1 build "$service"; then
+    failed=1
+    echo "[FAIL] Runtime build: $service"
+    continue
+  fi
   echo "Checking exact locally built image for service: $service"
   if ! image="$(docker image inspect "$COMPOSE_PROJECT_NAME-$service" --format '{{.Id}}')" ||
      [[ -z "$image" ]] || ! sh scripts/scan-image.sh "$image"; then
     failed=1
     echo "[FAIL] Runtime scan: $service"
   else
+    scanned_images["$service"]="$image"
     echo "[PASS] Runtime scan: $service"
   fi
 done
 test "$failed" -eq 0
-docker compose run --rm --no-deps alloy validate --config=/etc/otelcol/config.yaml
+# Guard all subsequent commands against accidentally using rebuilt or pulled images.
+assert_scanned_images() {
+  local service current
+  for service in "${services[@]}"; do
+    current="$(docker image inspect "$COMPOSE_PROJECT_NAME-$service" --format '{{.Id}}')"
+    [[ "$current" == "${scanned_images[$service]}" ]] || {
+      echo "[FAIL] Image identity changed: $service" >&2; return 1;
+    }
+  done
+}
+assert_scanned_images
+docker compose run --rm --no-deps --pull never --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
+docker compose run --rm --no-deps --pull never --entrypoint /bin/promtool prometheus test rules /etc/prometheus/rules-test.yml
+docker compose run --rm --no-deps --pull never --entrypoint /bin/amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
+docker compose run --rm --no-deps --pull never loki -config.file=/etc/loki/local-config.yaml -verify-config=true
+docker compose run --rm --no-deps --pull never alloy validate --config=/etc/otelcol/config.yaml
+assert_scanned_images
 docker compose up -d --no-build --pull never
+# Check the actual containers, not only the local image tags.
+assert_scanned_images
+for service in "${services[@]}"; do
+  container="$(docker compose ps -a -q "$service")"
+  [[ "$container" =~ ^[0-9a-f]{12,64}$ ]]
+  [[ "$(docker inspect --format '{{.Image}}' "$container")" == "${scanned_images[$service]}" ]] || {
+    echo "[FAIL] Container image differs from scanned image: $service" >&2; exit 1;
+  }
+  echo "[PASS] Running candidate image identity: $service"
+done
 .venv/bin/python scripts/lab.py check
 python3 scripts/integration-observability.py slo-empty
 python3 scripts/traffic_stream.py healthy --seconds 12

@@ -187,3 +187,7 @@ machine with x86 emulation; native arm64 has not been verified. Do not reuse
 Grafana volumes migrated by newer releases or prior Loki/Kafka release series.
 Use fresh isolated lab volumes, preserve the old checkout, and stop it normally.
 Prefer a compatible verified official image when one is available.
+
+## Stable-source candidate
+
+The candidate replaces three direct development/RC image references and the Tempo development-source build with stable-tag source rebuilds. See [exact source, build and acceptance boundaries](STABLE_SOURCE_CANDIDATE.md). The historical successful scans above do not certify these new binaries.

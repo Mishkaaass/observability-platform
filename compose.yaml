@@ -32,7 +32,8 @@ services:
       timeout: 5s
       retries: 5
   prometheus:
-    image: prom/prometheus:main@sha256:ae90a98b078a2662ee0ef670de38d256618d3231fd42a4c9c1a91c30303ef49d
+    build:
+      context: ./monitoring/prometheus
     user: "65534:65534"
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -53,7 +54,8 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=32m
   alertmanager:
-    image: prom/alertmanager:main@sha256:7b574240bc1891cf8cd1655a1f73c223fa10bbd28dc9adff45d42dbf08001c9e
+    build:
+      context: ./monitoring/alertmanager
     user: "65534:65534"
     command:
       - --config.file=/etc/alertmanager/alertmanager.yml
@@ -124,7 +126,8 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=16m
   loki:
-    image: grafana/loki:4.0.0-rc.7@sha256:d86fe4318194800144edcce3347523be31be32b611b2218a9569f4185c47585f
+    build:
+      context: ./monitoring/loki
     user: "10001:10001"
     working_dir: /loki
     command: ["-config.file=/etc/loki/local-config.yaml"]
