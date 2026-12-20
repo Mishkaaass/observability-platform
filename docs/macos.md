@@ -37,3 +37,5 @@ Do not use Studio-only `update`: Orders and monitoring rules also changed.
 ## Collector maintenance update
 
 Use the full stop/pull/start upgrade in [collector maintenance](COLLECTOR_MAINTENANCE.md). The legacy Compose service name `alloy` now runs the official OpenTelemetry Collector Contrib release. No additional host ports or volume deletion are required.
+
+> **Runtime compatibility:** this revision pins a verified Linux/amd64 Grafana source build. On ARM hosts, use a separate Linux/amd64 virtual machine with x86 emulation; native arm64 is not validated. Use fresh lab volumes; do not downgrade an existing Grafana database in place.

@@ -16,6 +16,9 @@ No AWS account, Kubernetes cluster or paid service is required.
 
 *Actual Control Center rendered in Chromium with illustrative test data. The running lab reads actual telemetry.*
 
+
+> **Runtime compatibility:** this revision pins a verified Linux/amd64 Grafana source build. On ARM hosts, use a separate Linux/amd64 virtual machine with x86 emulation; native arm64 is not validated. Use fresh lab volumes; do not downgrade an existing Grafana database in place.
+
 ## What does it do?
 
 | Engineering question | What you can actually do |
@@ -46,7 +49,18 @@ Compose v2 and a browser. The first build downloads images. Linux/amd64 is the
 CI reference; Windows/macOS instructions are documented, not independently
 runtime-certified.
 
-### Linux or macOS
+Choose your operating system and expand its instructions.
+
+| Linux | macOS | Windows |
+| :---: | :---: | :---: |
+| [🐧 **Linux →**](#linux) | [🍎 **macOS →**](#macos) | [🪟 **Windows →**](#windows) |
+
+<a id="linux-or-macos"></a>
+
+### Linux
+
+<details>
+<summary><strong>🐧 Ubuntu / Debian — full local Docker experience (recommended)</strong></summary>
 
 Run one command at a time; **stop on any error or resource warning before building**.
 
@@ -65,7 +79,36 @@ run `sudo -v` separately, type your password manually, then append
 Never run Python as root, change Docker socket permissions or switch a working
 Docker engine.
 
-### Windows — native PowerShell
+</details>
+
+### macOS
+
+<details>
+<summary><strong>🍎 Intel / Apple Silicon — Docker Desktop</strong></summary>
+
+Install [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/), Git and Python 3.11+ from trusted sources. Start Docker Desktop and use its local engine. Do not use Linux sudo mode on macOS.
+
+Run one command at a time; **stop on any error or resource warning before building**.
+
+```bash
+git clone https://github.com/Mishkaaass/observability-platform.git
+cd observability-platform
+python3 -m venv .venv
+source .venv/bin/activate
+python scripts/lab.py doctor
+python scripts/lab.py start
+```
+
+See the [macOS setup guide](docs/macos.md). Linux/amd64 is the validated CI reference; macOS and every CPU combination require independent validation.
+
+</details>
+
+<a id="windows--native-powershell"></a>
+
+### Windows
+
+<details>
+<summary><strong>🪟 Windows 10 / 11 — native PowerShell + Docker Desktop or WSL 2</strong></summary>
 
 ```powershell
 git clone https://github.com/Mishkaaass/observability-platform.git
@@ -78,6 +121,8 @@ py -3 -m venv .venv
 This path does not require changing PowerShell execution policy. For WSL 2,
 use the Linux commands inside Ubuntu with Docker Desktop integration enabled.
 
+</details>
+
 After the launcher prints its successful checks, open
 **[http://127.0.0.1:18003/](http://127.0.0.1:18003/)** (also `/hub`).
 Startup checks the resolved Compose policy, the local engine, existing project
@@ -86,9 +131,9 @@ named volumes. It does not start traffic automatically.
 
 ## Collector security maintenance
 
-The official OpenTelemetry Collector Contrib 0.166.0 binary replaces the
+The official OpenTelemetry Collector Contrib 0.167.0 binary replaces the
 blocked Alloy v1.22.0 runtime. Its release archive is pinned by SHA-256 for
-Linux amd64 and arm64. Logs use Loki's native OTLP endpoint and traces still
+Linux amd64. Logs use Loki's native OTLP endpoint and traces still
 reach Tempo. The Compose key `alloy` remains solely for upgrade and DNS
 compatibility. The new candidate must pass the full security and integration
 gates before merging. See [collector maintenance](docs/COLLECTOR_MAINTENANCE.md).

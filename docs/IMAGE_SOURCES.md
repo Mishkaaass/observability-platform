@@ -134,3 +134,56 @@ No Alpine package or embedded authorization library exception is allowed.
 A fresh disposable lab must prove Grafana datasource queries and all prior
 exercises. Existing Grafana databases may migrate; back up the stopped volume
 before upgrading. Prefer a fixed stable vendor image when available.
+
+## 2026-12-18 security refresh — unverified candidates
+
+New scans flagged fixable HIGH findings in Go binaries. The official registry indexes are updated in compose.yaml and monitoring/grafana/Dockerfile. Pinning is not signature verification or proof that the binaries are fixed. Historical scan results above do not certify the new candidates.
+
+- [Prometheus main](https://hub.docker.com/layers/prom/prometheus/main/images/sha256-93857b55f3f526b84ab0164c2ef4b95a36a09a4eef375f4c1f869a0e3a2a9c01)
+- [Alertmanager main](https://hub.docker.com/layers/prom/alertmanager/main/images/sha256-f63a6c29a782cf103a804444c6139f7671ffb9b5179e0ad443af1c0526ddb9a0)
+- [Grafana full](https://hub.docker.com/layers/grafana/grafana/nightly/images/sha256-6ffb89e28c641450ff32dd4dc48dc70513534cb2efb61f8cd65e0dc2ee26e550) and [slim](https://hub.docker.com/layers/grafana/grafana/nightly-distroless-slim/images/sha256-4540ae93b165c76645dac223f462dd0b4a332b98e6aa0e01b16a3f0b6d59fefe), paired from the same vendor publication.
+- [Tempo snapshot](https://hub.docker.com/layers/grafana/tempo/main-37461db-2565-1/images/sha256-07fd3358131992818484f6884de7e724424e5ace4068bf7b19ea0a11ca2daba7)
+- [Loki 4.0.0-rc.7](https://github.com/grafana/loki/releases/tag/v4.0.0-rc.7) ([registry](https://hub.docker.com/layers/grafana/loki/4.0.0-rc.7/images/sha256-596df5704a02cc1fe2cbdc36354a22693a3b9a1f64598fd2fd4b74afa63c1fe1)): a major-version release candidate with the upstream Go security update, not a stable release. Use a fresh disposable lab with separate volumes; do not reuse existing Loki state. Prefer a compatible fixed stable release when available.
+- [Collector Contrib 0.167.0](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.167.0): exact release-API archive sizes and SHA-256 digests are pinned in the fetcher.
+
+All original vulnerability gates and full integration must pass before merging. Development builds are for the isolated educational lab, not production. Back up stopped Grafana data and do not downgrade migrated volumes in place.
+
+## 2026-12-20 — Tempo source rebuild candidate
+
+The exact Tempo image selected above fails Trivy on six fixable HIGH findings in Go 1.27.4. Instead of changing the application release series, the local build uses the same upstream source revision `37461dbe98ded4457ab01bcc3bbf476a588e1a51` and its committed vendor tree (x/net v0.64.0), with the official digest-pinned Go 1.27.5 toolchain. The build compiles without network access after fetching and verifying the exact commit, and checks the executable's embedded Go version and dependency metadata. The vendor image supplies only the existing user/group, certificates and data-directory layout, not its vulnerable binary. The final base is the same upstream distroless runtime family. The local Dockerfile and [corresponding upstream source](https://github.com/grafana/tempo/tree/37461dbe98ded4457ab01bcc3bbf476a588e1a51) are available; Tempo retains its AGPL-3.0 license. No custom Tempo image is published to a registry by this workflow.
+
+The Compose contract still has nine services. CI scans all three direct pinned runtime images and six local runtime images; the locally rebuilt Tempo is included in the blocking aggregate before startup and must also pass the trace and full integration exercises. This is a candidate, not a verified fix until CI succeeds. Grafana's separately signed Prometheus plugin remains a blocking vendor dependency; no unsigned-plugin allowance or signature bypass is introduced.
+
+## 2026-12-20 — supported Grafana core datasource candidate
+
+The prior 13.4-family nightly candidate passed its Grafana server scan but failed on the separate Prometheus plugin binary. Grafana's [official datasource documentation](https://grafana.com/docs/grafana/latest/datasources/prometheus/#plugin-updates) explains that the datasource was split into a standalone plugin in 13.2. The 13.1 maintenance series retains the compiled-in datasource. Candidate: [Grafana 13.1.12](https://github.com/grafana/grafana/releases/tag/v13.1.12), [official distroless-slim index](https://hub.docker.com/layers/grafana/grafana/13.1.12-distroless-slim/images/sha256-b3aaae4d2c4e9203410367437b5b0a8cb95cd4dffd3c29774a54228283d7062d) (sha256:72f520ceb10f61bcc1f348a693a7334f1dc71dae74aff103d4318fa830f71e87). The core datasource is explicitly selected, preinstallation stays disabled, and no unsigned-plugin allowance is introduced. Do not modify or reuse signed plugin files. All existing dashboard provisioning, real Prometheus queries, image scanning and integration requirements remain in force.
+
+This is a candidate until all gates pass. A switch from 13.3/13.4 to 13.1 must be tested with a fresh disposable lab and separate Grafana volume; do not downgrade a migrated existing database in place. Back up stopped state first, preserve the previous volume, and use a separate checkout/project where necessary. The older security findings and evidence above refer to historical images.
+
+## 2026-12-20 — verified shared Grafana source build
+
+The official 13.1.12 candidate above failed ten HIGH findings and was rejected.
+The subsequent OSS maintenance source build uses upstream commit
+`e63407660e05599dab9b5226842a47d8ce9af7f0`, Go 1.26.12, OpenFGA 1.23.0,
+and x/net 0.65.0. Both remaining Tempo fixes were verified in the exact
+embedded pseudo-version: [query limit](https://github.com/grafana/tempo/commit/650eb1985a0776789c8564122990f588a742356f)
+and [S3 key redaction](https://github.com/grafana/tempo/commit/bb8ca663db34a0980c9758b40d918fda3b4dbec3).
+The raw scanner still reports these two HIGH findings due to pseudo-version
+matching. Their local fixed disposition applies only to the exact locked
+Grafana binary and filesystem; there is no global CVE ignore. All unrelated
+findings retain the original policy, and scanner errors block. See
+[review rationale and corresponding source recipe](https://github.com/Mishkaaass/event-driven-platform/tree/226f8a85014c6826e16f800668bef4f475cc815d).
+
+[Successful source verification, both real integrations and publication](https://github.com/Mishkaaass/event-driven-platform/actions/runs/50633125205).
+The exact published public image is:
+
+```text
+ghcr.io/mishkaaass/event-driven-platform/grafana-core-lab@sha256:9d16fafa5d82315c9877710aa5c46e882cce46b3e254e00b59d636ddeb9946f6
+```
+
+This custom image is a Linux/amd64 lab candidate, not an official Grafana
+release or production certification. On ARM hosts use a Linux/amd64 virtual
+machine with x86 emulation; native arm64 has not been verified. Do not reuse
+Grafana volumes migrated by newer releases or prior Loki/Kafka release series.
+Use fresh isolated lab volumes, preserve the old checkout, and stop it normally.
+Prefer a compatible verified official image when one is available.
