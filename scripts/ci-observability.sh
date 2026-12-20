@@ -22,12 +22,16 @@ trap cleanup EXIT
 python3 -m venv .venv
 .venv/bin/python scripts/lab.py doctor
 docker compose config --quiet
-# Build and scan the actual runtime images before starting any of them.
-docker compose --parallel 1 build starter studio grafana inventory alloy tempo prometheus alertmanager loki
-# Scan every locally built image, even if an earlier image fails. Do not
-# start any runtime container unless the aggregate scan result is clean.
+# Build and scan each runtime independently so a build failure cannot hide
+# other scan results. No runtime starts unless every build and scan succeeds.
 failed=0
-for service in starter studio grafana inventory alloy tempo prometheus alertmanager loki; do
+for service in starter studio grafana inventory alloy prometheus alertmanager loki tempo; do
+  echo "Building exact candidate for service: $service"
+  if ! docker compose --parallel 1 build "$service"; then
+    failed=1
+    echo "[FAIL] Runtime build: $service"
+    continue
+  fi
   echo "Checking exact locally built image for service: $service"
   if ! image="$(docker image inspect "$COMPOSE_PROJECT_NAME-$service" --format '{{.Id}}')" ||
      [[ -z "$image" ]] || ! sh scripts/scan-image.sh "$image"; then

@@ -10,13 +10,21 @@ RUN set -eux; git init; \
     git checkout --detach FETCH_HEAD; \
     test "$(git rev-parse HEAD)" = 91520114b4bf77bb168c53c2e9f02ec4f3462035; \
     test "$(go env GOVERSION)" = go1.27.5
+# Use the coherent OpenTelemetry graph selected by Tempo upstream at 37461dbe98ded4457ab01bcc3bbf476a588e1a51.
+# Do not mix the old v0.153 receiver/OTTL/xconfmap modules with v1.71 config APIs.
+COPY otel-module-versions.txt /tmp/otel-module-versions.txt
 RUN --mount=type=cache,id=obs-stable-gomod,target=/go/pkg/mod,sharing=locked set -eux; \
-    GOFLAGS=-mod=mod go get golang.org/x/net@v0.64.0 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0; \
+    go mod edit -droprequire=github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatautil; \
+    while read -r module version; do go mod edit -require="$module@$version"; done < /tmp/otel-module-versions.txt; \
+    go mod edit -require=golang.org/x/net@v0.64.0; \
     go mod download; \
     case "$TARGETARCH" in amd64|arm64) ;; *) exit 2 ;; esac; \
     GOOS=linux GOARCH="$TARGETARCH" go list -mod=mod -tags 'netgo' -deps ./cmd/tempo >/dev/null; \
     go mod verify; \
     mkdir -p /out; \
+    go list -mod=readonly -m all > /out/resolved-modules.txt; \
+    cp /tmp/otel-module-versions.txt /out/; \
+    while read -r module version; do grep -Fx "$module $version" /out/resolved-modules.txt; done < /tmp/otel-module-versions.txt; \
     git diff -- go.mod go.sum > /out/dependency-update.patch; \
     cp go.mod go.sum /out/; \
     printf '%s\n' '91520114b4bf77bb168c53c2e9f02ec4f3462035' > /out/upstream-commit.txt
@@ -40,7 +48,7 @@ LABEL org.opencontainers.image.source="https://github.com/grafana/tempo" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 COPY --from=build /out/tempo /tempo
 COPY --from=build /out/tempo.build-info.txt /usr/share/lab-source/tempo.build-info.txt
-COPY --from=build /out/dependency-update.patch /out/go.mod /out/go.sum /out/upstream-commit.txt /usr/share/lab-source/
+COPY --from=build /out/dependency-update.patch /out/go.mod /out/go.sum /out/upstream-commit.txt /out/otel-module-versions.txt /out/resolved-modules.txt /usr/share/lab-source/
 COPY --from=build /src/LICENSE /usr/share/licenses/tempo/LICENSE
 COPY --from=build --chown=10001:10001 /out/data/ /var/tempo/
 WORKDIR /var/tempo
