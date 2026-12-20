@@ -90,6 +90,7 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_PLUGIN_PROMETHEUS_AS_EXTERNAL: 'false'
       GF_SERVER_ROOT_URL: http://127.0.0.1:13000/
       GF_LOG_MODE: console
     ports:
