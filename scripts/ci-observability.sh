@@ -27,11 +27,11 @@ docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus test rul
 docker compose run --rm --no-deps --entrypoint /bin/amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
 docker compose run --rm --no-deps loki -config.file=/etc/loki/local-config.yaml -verify-config=true
 # Build and scan the actual runtime images before starting any of them.
-docker compose build starter studio grafana inventory alloy
+docker compose build starter studio grafana inventory alloy tempo
 # Scan every locally built image, even if an earlier image fails. Do not
 # start any runtime container unless the aggregate scan result is clean.
 failed=0
-for service in starter studio grafana inventory alloy; do
+for service in starter studio grafana inventory alloy tempo; do
   echo "Checking exact locally built image for service: $service"
   if ! image="$(docker image inspect "$COMPOSE_PROJECT_NAME-$service" --format '{{.Id}}')" ||
      [[ -z "$image" ]] || ! sh scripts/scan-image.sh "$image"; then

@@ -194,7 +194,8 @@ services:
       timeout: 5s
       retries: 5
   tempo:
-    image: grafana/tempo:main-37461db-2565-1@sha256:a9604329c8f9f1303e60d38b8982860d9d8d3a5497e88dda066d159f1381dc53
+    build:
+      context: ./monitoring/tempo
     user: "10001:10001"
     command: ["-target=all", "-config.file=/etc/tempo/tempo.yml"]
     networks: [trace-backend]

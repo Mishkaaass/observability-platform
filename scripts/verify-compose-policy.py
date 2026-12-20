@@ -30,6 +30,7 @@ BUILDS = {
     "inventory": ".",
     "grafana": "monitoring/grafana",
     "alloy": "monitoring/collector",
+    "tempo": "monitoring/tempo",
 }
 BINDS = {
     "prometheus": {"monitoring/prometheus": "/etc/prometheus"},
