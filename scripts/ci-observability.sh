@@ -72,27 +72,7 @@ docker compose up -d --no-build --pull never
 assert_scanned_images
 for service in "${services[@]}"; do
   container="$(docker compose ps -a -q "$service")"
-  [[ -n "$container" && "$container" != *.venv/bin/python scripts/lab.py check
-python3 scripts/integration-observability.py slo-empty
-python3 scripts/traffic_stream.py healthy --seconds 12
-python3 scripts/generate_traffic.py healthy --count 12
-python3 scripts/integration-observability.py slo-healthy
-python3 scripts/verify-live-session.py
-python3 scripts/generate_traffic.py failure --count 12
-python3 scripts/generate_traffic.py slow --count 6
-python3 scripts/integration-observability.py metrics
-python3 scripts/integration-observability.py slo-burn
-# The vendor binary has a shell-free runtime. The workload file and its
-# actual delivery to Loki are independently checked below.
-docker compose exec -T alloy /otelcol-contrib --version
-docker compose exec -T starter python3 - < scripts/verify-log-hops.py
-python3 scripts/integration-observability.py logs
-python3 scripts/verify-traces.py
-python3 scripts/verify-hub.py
-python3 scripts/verify-oncall.py
-python3 scripts/incident_drill.py down
-python3 scripts/incident_drill.py recover
-\n'* ]]
+  [[ "$container" =~ ^[0-9a-f]{12,64}$ ]]
   [[ "$(docker inspect --format '{{.Image}}' "$container")" == "${scanned_images[$service]}" ]] || {
     echo "[FAIL] Container image differs from scanned image: $service" >&2; exit 1;
   }
