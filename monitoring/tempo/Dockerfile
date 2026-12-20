@@ -22,6 +22,11 @@ COPY receiver-metadata-backport.patch /tmp/receiver-metadata-backport.patch
 RUN set -eux; git apply --check /tmp/receiver-metadata-backport.patch; \
     git apply /tmp/receiver-metadata-backport.patch; \
     git diff --check
+# Upstream automemlimit v1 compatibility and regression test: 2c8a1965a7bc21d4ded26fb62ae3e3760ea4b38f (PR #8344).
+COPY automemlimit-backport.patch /tmp/automemlimit-backport.patch
+RUN set -eux; git apply --check /tmp/automemlimit-backport.patch; \
+    git apply /tmp/automemlimit-backport.patch; \
+    git diff --check
 COPY otel-module-versions.txt /tmp/otel-module-versions.txt
 RUN --mount=type=cache,id=obs-stable-gomod,target=/go/pkg/mod,sharing=locked set -eux; \
     go mod edit -droprequire=github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatautil; \
@@ -31,6 +36,7 @@ RUN --mount=type=cache,id=obs-stable-gomod,target=/go/pkg/mod,sharing=locked set
     case "$TARGETARCH" in amd64|arm64) ;; *) exit 2 ;; esac; \
     GOOS=linux GOARCH="$TARGETARCH" go list -mod=mod -tags 'netgo' -deps ./cmd/tempo >/dev/null; \
     GOOS=linux GOARCH="$(go env GOHOSTARCH)" go list -mod=mod -tags 'netgo' -test -deps ./modules/distributor/receiver >/dev/null; \
+    GOOS=linux GOARCH="$(go env GOHOSTARCH)" go list -mod=mod -tags 'netgo' -test -deps ./cmd/tempo/app >/dev/null; \
     go mod verify; \
     mkdir -p /out; \
     go list -mod=readonly -m all > /out/resolved-modules.txt; \
@@ -43,6 +49,7 @@ RUN --network=none --mount=type=cache,id=obs-stable-gomod,target=/go/pkg/mod,sha
     export GOPROXY=off; \
     go mod verify; \
     GOOS=linux GOARCH="$(go env GOHOSTARCH)" go test -mod=readonly -tags 'netgo' -count=1 -timeout=120s -run '^TestShim_HTTPMetadata$' ./modules/distributor/receiver; \
+    GOOS=linux GOARCH="$(go env GOHOSTARCH)" go test -mod=readonly -tags 'netgo' -count=1 -timeout=120s -run '^TestInitAutoMemLimit$' ./cmd/tempo/app; \
     GOOS=linux GOARCH="$TARGETARCH" go build -mod=readonly -trimpath -tags 'netgo' -ldflags '-X main.Version=3.1.2-lab.1 -X main.Revision=91520114b4bf77bb168c53c2e9f02ec4f3462035' -o /out/tempo ./cmd/tempo; \
     go version -m /out/tempo > /out/tempo.build-info.txt; \
     grep -F 'go1.27.5' /out/tempo.build-info.txt; \
@@ -62,6 +69,7 @@ COPY --from=build /out/tempo /tempo
 COPY --from=build /out/tempo.build-info.txt /usr/share/lab-source/tempo.build-info.txt
 COPY --from=build /out/dependency-update.patch /out/go.mod /out/go.sum /out/upstream-commit.txt /out/otel-module-versions.txt /out/resolved-modules.txt /usr/share/lab-source/
 COPY --from=build /tmp/receiver-metadata-backport.patch /usr/share/lab-source/receiver-metadata-backport.patch
+COPY --from=build /tmp/automemlimit-backport.patch /usr/share/lab-source/automemlimit-backport.patch
 COPY --from=build /src/LICENSE /usr/share/licenses/tempo/LICENSE
 COPY --from=build --chown=10001:10001 /out/data/ /var/tempo/
 WORKDIR /var/tempo

@@ -18,6 +18,7 @@ github.com/go-openapi/swag/stringutils v0.29.2
 github.com/go-openapi/swag/typeutils v0.29.2
 github.com/go-openapi/swag/yamlutils v0.29.2
 github.com/go-openapi/validate v1.0.1
+github.com/KimMachineGun/automemlimit v1.0.1
 github.com/open-telemetry/opentelemetry-collector-contrib/exporter/zipkinexporter v0.164.1
 github.com/open-telemetry/opentelemetry-collector-contrib/internal/coreinternal v0.164.1
 github.com/open-telemetry/opentelemetry-collector-contrib/internal/exp/metrics v0.163.0
