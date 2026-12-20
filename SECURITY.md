@@ -26,7 +26,7 @@ viewer is not a privilege boundary against administrators of the host or Docker.
 Only the app can write its dedicated workload log volume. Alloy runs non-root
 with the app's read group and a read-only mount; it has no Docker socket, host
 log directory or credentials. The collector forwards to a single internal Loki
-endpoint. Both services have no published host ports. Grafana's allowlist permits only Prometheus. SRE Studio provides fixed bounded queries to Loki with sanitized response fields; no arbitrary proxy. The candidate Grafana 13.1 maintenance release uses its original built-in Prometheus datasource, with external preinstallation disabled. The entire final image is scanned before execution. Never reuse a migrated newer Grafana database with the older maintenance series. The entire stack is
+endpoint. Both services have no published host ports. Grafana's allowlist permits only Prometheus. SRE Studio provides fixed bounded queries to Loki with sanitized response fields; no arbitrary proxy. The verified shared Grafana 13.1 OSS source build uses its original built-in Prometheus datasource, with external preinstallation disabled. The entire final image is scanned before execution. Never reuse a migrated newer Grafana database with the older maintenance series. The entire stack is
 a trusted local educational environment, not a multi-tenant access boundary.
 
 Log fields are fixed, with event timestamps in UTC. Raw request bodies,
@@ -152,3 +152,14 @@ The optional JSON response uses the same origin, token, size and allowlist
 checks as HTML form submission. Fast polling is read-only and fixed to the
 same origin. No new credentials, external destination or concurrency in
 synthetic orders. Session counters reset on a switch, not Prometheus history.
+
+
+## Exact Grafana fixed-status review
+
+The shared source build passed both integration suites in run 50633125205.
+The two specific Tempo findings are reviewed as already fixed in the exact
+embedded revision; the raw scan reports are retained. This local review is
+bound to the published binary digest, full filesystem layers, upstream
+revision, module version, severity and advisory IDs. Any other unresolved
+blocking finding or scan failure remains blocking. No unsigned-plugin
+allowance or global CVE exclusion is used. See [image sources](docs/IMAGE_SOURCES.md).

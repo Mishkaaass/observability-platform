@@ -16,6 +16,9 @@ No AWS account, Kubernetes cluster or paid service is required.
 
 *Actual Control Center rendered in Chromium with illustrative test data. The running lab reads actual telemetry.*
 
+
+> **Runtime compatibility:** this revision pins a verified Linux/amd64 Grafana source build. On ARM hosts, use a separate Linux/amd64 virtual machine with x86 emulation; native arm64 is not validated. Use fresh lab volumes; do not downgrade an existing Grafana database in place.
+
 ## What does it do?
 
 | Engineering question | What you can actually do |
@@ -130,7 +133,7 @@ named volumes. It does not start traffic automatically.
 
 The official OpenTelemetry Collector Contrib 0.167.0 binary replaces the
 blocked Alloy v1.22.0 runtime. Its release archive is pinned by SHA-256 for
-Linux amd64 and arm64. Logs use Loki's native OTLP endpoint and traces still
+Linux amd64. Logs use Loki's native OTLP endpoint and traces still
 reach Tempo. The Compose key `alloy` remains solely for upgrade and DNS
 compatibility. The new candidate must pass the full security and integration
 gates before merging. See [collector maintenance](docs/COLLECTOR_MAINTENANCE.md).
