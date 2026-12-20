@@ -46,7 +46,18 @@ Compose v2 and a browser. The first build downloads images. Linux/amd64 is the
 CI reference; Windows/macOS instructions are documented, not independently
 runtime-certified.
 
-### Linux or macOS
+Choose your operating system and expand its instructions.
+
+| Linux | macOS | Windows |
+| :---: | :---: | :---: |
+| [🐧 **Linux →**](#linux) | [🍎 **macOS →**](#macos) | [🪟 **Windows →**](#windows) |
+
+<a id="linux-or-macos"></a>
+
+### Linux
+
+<details>
+<summary><strong>🐧 Ubuntu / Debian — full local Docker experience (recommended)</strong></summary>
 
 Run one command at a time; **stop on any error or resource warning before building**.
 
@@ -65,7 +76,36 @@ run `sudo -v` separately, type your password manually, then append
 Never run Python as root, change Docker socket permissions or switch a working
 Docker engine.
 
-### Windows — native PowerShell
+</details>
+
+### macOS
+
+<details>
+<summary><strong>🍎 Intel / Apple Silicon — Docker Desktop</strong></summary>
+
+Install [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/), Git and Python 3.11+ from trusted sources. Start Docker Desktop and use its local engine. Do not use Linux sudo mode on macOS.
+
+Run one command at a time; **stop on any error or resource warning before building**.
+
+```bash
+git clone https://github.com/Mishkaaass/observability-platform.git
+cd observability-platform
+python3 -m venv .venv
+source .venv/bin/activate
+python scripts/lab.py doctor
+python scripts/lab.py start
+```
+
+See the [macOS setup guide](docs/macos.md). Linux/amd64 is the validated CI reference; macOS and every CPU combination require independent validation.
+
+</details>
+
+<a id="windows--native-powershell"></a>
+
+### Windows
+
+<details>
+<summary><strong>🪟 Windows 10 / 11 — native PowerShell + Docker Desktop or WSL 2</strong></summary>
 
 ```powershell
 git clone https://github.com/Mishkaaass/observability-platform.git
@@ -77,6 +117,8 @@ py -3 -m venv .venv
 
 This path does not require changing PowerShell execution policy. For WSL 2,
 use the Linux commands inside Ubuntu with Docker Desktop integration enabled.
+
+</details>
 
 After the launcher prints its successful checks, open
 **[http://127.0.0.1:18003/](http://127.0.0.1:18003/)** (also `/hub`).
