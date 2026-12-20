@@ -121,7 +121,7 @@ def scan(image, reports):
         ("critical", "CRITICAL", "false"),
         ("fixable-high", "HIGH", "true"),
     ):
-        dest = output / f'{data["Id"].split(":")[1]}-{name}.json'
+        dest = output / f"{data['Id'].split(':')[1]}-{name}.json"
         subprocess.run(
             [
                 "trivy",
