@@ -12,6 +12,8 @@ RUN set -eux; git init; \
     test "$(go env GOVERSION)" = go1.27.5
 # Use the coherent OpenTelemetry graph selected by Tempo upstream at 37461dbe98ded4457ab01bcc3bbf476a588e1a51.
 # Do not mix the old v0.153 receiver/OTTL/xconfmap modules with v1.71 config APIs.
+# Include upstream's compatible libopenapi, pb33f YAML and companion modules.
+# v0.38.7 uses the removed yaml.Dumper.SetIndent API; v0.41.6 uses WithIndent.
 COPY otel-module-versions.txt /tmp/otel-module-versions.txt
 RUN --mount=type=cache,id=obs-stable-gomod,target=/go/pkg/mod,sharing=locked set -eux; \
     go mod edit -droprequire=github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatautil; \
