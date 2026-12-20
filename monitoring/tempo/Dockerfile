@@ -14,6 +14,8 @@ RUN set -eux; git init; \
 # Do not mix the old v0.153 receiver/OTTL/xconfmap modules with v1.71 config APIs.
 # Include upstream's compatible libopenapi, pb33f YAML and companion modules.
 # v0.38.7 uses the removed yaml.Dumper.SetIndent API; v0.41.6 uses WithIndent.
+# Align the embedded Prometheus and go-openapi families with that same graph;
+# Prometheus v0.312.0 uses the incompatible go.yaml.in/yaml/v4 Node type.
 COPY otel-module-versions.txt /tmp/otel-module-versions.txt
 RUN --mount=type=cache,id=obs-stable-gomod,target=/go/pkg/mod,sharing=locked set -eux; \
     go mod edit -droprequire=github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatautil; \
