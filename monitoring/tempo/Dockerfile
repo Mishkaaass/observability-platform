@@ -1,37 +1,48 @@
 # syntax=docker/dockerfile:1
-# Local-only rebuild of the existing upstream Tempo revision with patched Go.
-FROM grafana/tempo:main-37461db-2565-1@sha256:a9604329c8f9f1303e60d38b8982860d9d8d3a5497e88dda066d159f1381dc53 AS vendor
+# Candidate: stable upstream source, locally rebuilt with explicit security updates.
+# No upstream runtime binary or moving branch is used.
 FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS build
 ARG TARGETARCH
-ENV GOTOOLCHAIN=local CGO_ENABLED=0 GOPROXY=off
+ENV GOTOOLCHAIN=local GOWORK=off CGO_ENABLED=0 GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
 WORKDIR /src
 RUN set -eux; git init; \
-    git fetch --depth=1 https://github.com/grafana/tempo.git 37461dbe98ded4457ab01bcc3bbf476a588e1a51; \
+    git fetch --depth=1 https://github.com/grafana/tempo.git 91520114b4bf77bb168c53c2e9f02ec4f3462035; \
     git checkout --detach FETCH_HEAD; \
-    test "$(git rev-parse HEAD)" = 37461dbe98ded4457ab01bcc3bbf476a588e1a51; \
-    test -f vendor/modules.txt; \
-    grep -Fx '# golang.org/x/net v0.64.0' vendor/modules.txt; \
+    test "$(git rev-parse HEAD)" = 91520114b4bf77bb168c53c2e9f02ec4f3462035; \
     test "$(go env GOVERSION)" = go1.27.5
-RUN --network=none set -eux; \
+RUN --mount=type=cache,id=obs-stable-gomod,target=/go/pkg/mod,sharing=locked set -eux; \
+    GOFLAGS=-mod=mod go get golang.org/x/net@v0.64.0 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0; \
+    go mod download; \
     case "$TARGETARCH" in amd64|arm64) ;; *) exit 2 ;; esac; \
+    GOOS=linux GOARCH="$TARGETARCH" go list -mod=mod -tags 'netgo' -deps ./cmd/tempo >/dev/null; \
+    go mod verify; \
     mkdir -p /out; \
-    GOOS=linux GOARCH="$TARGETARCH" go build -mod=vendor -trimpath \
-      -ldflags '-X main.Version=local-security-rebuild -X main.Revision=37461dbe98ded4457ab01bcc3bbf476a588e1a51' \
-      -o /out/tempo ./cmd/tempo; \
-    go version -m /out/tempo > /out/build-info.txt; \
-    grep -F 'go1.27.5' /out/build-info.txt; \
-    grep -E 'golang.org/x/net[[:space:]]+v0\.64\.0([[:space:]]|$)' /out/build-info.txt
+    git diff -- go.mod go.sum > /out/dependency-update.patch; \
+    cp go.mod go.sum /out/; \
+    printf '%s\n' '91520114b4bf77bb168c53c2e9f02ec4f3462035' > /out/upstream-commit.txt
+RUN --network=none --mount=type=cache,id=obs-stable-gomod,target=/go/pkg/mod,sharing=locked --mount=type=cache,id=obs-stable-gobuild,target=/root/.cache/go-build,sharing=locked set -eux; \
+    export GOPROXY=off; \
+    go mod verify; \
+    GOOS=linux GOARCH="$TARGETARCH" go build -mod=readonly -trimpath -tags 'netgo' -ldflags '-X main.Version=3.1.2-lab.1 -X main.Revision=91520114b4bf77bb168c53c2e9f02ec4f3462035' -o /out/tempo ./cmd/tempo; \
+    go version -m /out/tempo > /out/tempo.build-info.txt; \
+    grep -F 'go1.27.5' /out/tempo.build-info.txt; \
+    grep -E 'golang.org/x/net[[:space:]]+v0\.64\.0([[:space:]]|$)' /out/tempo.build-info.txt; \
+    grep -E 'go.opentelemetry.io/collector/config/configgrpc[[:space:]]+v1\.71\.0([[:space:]]|$)' /out/tempo.build-info.txt; \
+    grep -E 'go.opentelemetry.io/collector/config/confighttp[[:space:]]+v1\.71\.0([[:space:]]|$)' /out/tempo.build-info.txt; \
+    install -d -m 0750 -o 10001 -g 10001 /out/data; \
+    touch /out/data/.lab-volume; \
+    chown 10001:10001 /out/data/.lab-volume
 
 FROM gcr.io/distroless/static-debian13@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a
 LABEL org.opencontainers.image.source="https://github.com/grafana/tempo" \
-      org.opencontainers.image.revision="37461dbe98ded4457ab01bcc3bbf476a588e1a51" \
+      org.opencontainers.image.revision="91520114b4bf77bb168c53c2e9f02ec4f3462035" \
+      org.opencontainers.image.version="v3.1.2-lab.1" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
-COPY --from=vendor /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
-COPY --from=vendor /etc/passwd /etc/passwd
-COPY --from=vendor /etc/group /etc/group
-COPY --from=vendor --chown=10001:10001 --chmod=0700 /var/tempo /var/tempo
 COPY --from=build /out/tempo /tempo
-COPY --from=build /out/build-info.txt /usr/share/tempo/build-info.txt
+COPY --from=build /out/tempo.build-info.txt /usr/share/lab-source/tempo.build-info.txt
+COPY --from=build /out/dependency-update.patch /out/go.mod /out/go.sum /out/upstream-commit.txt /usr/share/lab-source/
 COPY --from=build /src/LICENSE /usr/share/licenses/tempo/LICENSE
+COPY --from=build --chown=10001:10001 /out/data/ /var/tempo/
+WORKDIR /var/tempo
 USER 10001:10001
 ENTRYPOINT ["/tempo"]

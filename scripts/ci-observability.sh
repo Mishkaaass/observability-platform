@@ -22,16 +22,12 @@ trap cleanup EXIT
 python3 -m venv .venv
 .venv/bin/python scripts/lab.py doctor
 docker compose config --quiet
-docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
-docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus test rules /etc/prometheus/rules-test.yml
-docker compose run --rm --no-deps --entrypoint /bin/amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
-docker compose run --rm --no-deps loki -config.file=/etc/loki/local-config.yaml -verify-config=true
 # Build and scan the actual runtime images before starting any of them.
-docker compose build starter studio grafana inventory alloy tempo
+docker compose --parallel 1 build starter studio grafana inventory alloy tempo prometheus alertmanager loki
 # Scan every locally built image, even if an earlier image fails. Do not
 # start any runtime container unless the aggregate scan result is clean.
 failed=0
-for service in starter studio grafana inventory alloy tempo; do
+for service in starter studio grafana inventory alloy tempo prometheus alertmanager loki; do
   echo "Checking exact locally built image for service: $service"
   if ! image="$(docker image inspect "$COMPOSE_PROJECT_NAME-$service" --format '{{.Id}}')" ||
      [[ -z "$image" ]] || ! sh scripts/scan-image.sh "$image"; then
@@ -42,7 +38,11 @@ for service in starter studio grafana inventory alloy tempo; do
   fi
 done
 test "$failed" -eq 0
-docker compose run --rm --no-deps alloy validate --config=/etc/otelcol/config.yaml
+docker compose run --rm --no-deps --no-build --pull never --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
+docker compose run --rm --no-deps --no-build --pull never --entrypoint /bin/promtool prometheus test rules /etc/prometheus/rules-test.yml
+docker compose run --rm --no-deps --no-build --pull never --entrypoint /bin/amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
+docker compose run --rm --no-deps --no-build --pull never loki -config.file=/etc/loki/local-config.yaml -verify-config=true
+docker compose run --rm --no-deps --no-build --pull never alloy validate --config=/etc/otelcol/config.yaml
 docker compose up -d --no-build --pull never
 .venv/bin/python scripts/lab.py check
 python3 scripts/integration-observability.py slo-empty

@@ -31,6 +31,9 @@ BUILDS = {
     "grafana": "monitoring/grafana",
     "alloy": "monitoring/collector",
     "tempo": "monitoring/tempo",
+    "prometheus": "monitoring/prometheus",
+    "alertmanager": "monitoring/alertmanager",
+    "loki": "monitoring/loki",
 }
 BINDS = {
     "prometheus": {"monitoring/prometheus": "/etc/prometheus"},
