@@ -265,6 +265,6 @@ def home(view: View = "all"):
         "<th>UTC time</th><th>Route</th><th>HTTP status</th>"
         "<th>Duration (ms)</th><th>Trace ID</th></tr></thead><tbody>"
         + "".join(rows)
-        + "</tbody></table></section></main></html>",
+        + "</tbody></table></section><footer><small>Developed by Moshe Bogo</small></footer></main></html>",
         status_code=status_code,
     )

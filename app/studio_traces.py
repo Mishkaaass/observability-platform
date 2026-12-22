@@ -150,5 +150,5 @@ def trace_page(trace_id: str):
         "<th>Duration (ms)</th><th>HTTP</th><th>Span ID</th><th>Parent ID</th>"
         "</tr></thead><tbody>"
         + "".join(rows)
-        + "</tbody></table></section></main></html>"
+        + "</tbody></table></section><footer><small>Developed by Moshe Bogo</small></footer></main></html>"
     )
