@@ -148,8 +148,6 @@ def trace_page(trace_id: str):
         f"<p>{count} of four expected spans received.</p>"
         "<section><table><thead><tr><th>Service</th><th>Operation</th>"
         "<th>Duration (ms)</th><th>HTTP</th><th>Span ID</th><th>Parent ID</th>"
-        "</tr></thead><tbody>"
-        + "".join(rows)
-        + "</tbody></table></section>"
-          "<footer><small>Developed by Moshe Bogo</small></footer></main></html>"
+        "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></section>"
+        "<footer><small>Developed by Moshe Bogo</small></footer></main></html>"
     )

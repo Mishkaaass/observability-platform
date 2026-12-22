@@ -266,6 +266,6 @@ def home(view: View = "all"):
         "<th>Duration (ms)</th><th>Trace ID</th></tr></thead><tbody>"
         + "".join(rows)
         + "</tbody></table></section>"
-          "<footer><small>Developed by Moshe Bogo</small></footer></main></html>",
+        "<footer><small>Developed by Moshe Bogo</small></footer></main></html>",
         status_code=status_code,
     )
