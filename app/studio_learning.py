@@ -115,7 +115,8 @@ def page(title, body, status_code=200):
         '<nav><a href="/hub">Control Center</a><a href="/learn">Engineering Lab</a>'
         '<a href="/overview">Live overview</a>'
         '<a href="/">Logs and traces</a></nav>'
-        f"<h1>{html.escape(title)}</h1>{body}<footer><small>Developed by Moshe Bogo</small></footer></main></html>",
+        f"<h1>{html.escape(title)}</h1>{body}"
+        "<footer><small>Developed by Moshe Bogo</small></footer></main></html>",
         status_code=status_code,
     )
 

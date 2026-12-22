@@ -164,7 +164,8 @@ class Message(BaseModel):
 async def home():
     return (
         "<!doctype html><html lang='en'><title>Observability Platform</title>"
-        "<h1>Observability Platform ready</h1><footer><small>Developed by Moshe Bogo</small></footer></html>"
+        "<h1>Observability Platform ready</h1>"
+        "<footer><small>Developed by Moshe Bogo</small></footer></html>"
     )
 
 
