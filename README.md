@@ -12,6 +12,22 @@ No AWS account, Kubernetes cluster or paid service is required.
 
 [![CI](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mishkaaass/observability-platform/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Mishkaaass/observability-platform)](LICENSE)
 
+<sub><strong>Technology stack</strong></sub>
+
+[![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)](app/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white)](app/main.py)
+[![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat&logo=prometheus&logoColor=white)](monitoring/prometheus/)
+[![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat&logo=grafana&logoColor=white)](monitoring/grafana/)
+[![Loki](https://img.shields.io/badge/Loki-F5A623?style=flat)](monitoring/loki/)
+[![Tempo](https://img.shields.io/badge/Tempo-6741A5?style=flat)](monitoring/tempo/)
+[![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-425CC7?style=flat&logo=opentelemetry&logoColor=white)](monitoring/collector/)
+[![Alertmanager](https://img.shields.io/badge/Alertmanager-E6522C?style=flat)](monitoring/alertmanager/)
+[![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)](compose.yaml)
+[![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white)](.github/workflows/)
+[![Trivy](https://img.shields.io/badge/Trivy-1904DA?style=flat)](scripts/scan-image.sh)
+[![Gitleaks](https://img.shields.io/badge/Gitleaks-D64B4B?style=flat)](.github/workflows/ci.yml)
+
+
 ![Observability Control Center](docs/assets/control-center-light.jpg)
 
 *Actual Control Center rendered in Chromium with illustrative test data. The running lab reads actual telemetry.*
