@@ -168,6 +168,7 @@ def overview_page():
         "<section><h2>Metrics and reliability</h2>"
         + "".join(rows)
         + f"</section><section><h2>Active alerts</h2><p>{alert_text}</p>"
-        "</section></main></html>",
+        "</section>"
+        "<footer><small>Developed by Moshe Bogo</small></footer></main></html>",
         status_code=200 if data["status"] == "ok" else 503,
     )
